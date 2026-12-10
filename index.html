@@ -1,0 +1,2492 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bengkel Kreativiti Elektronik 3D</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js r128 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            user-select: none;
+            overflow: hidden;
+            background-color: #090d16;
+            color: #f8fafc;
+        }
+        .font-mono-tech {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        #canvas-3d-container canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            outline: none;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    </style>
+</head>
+<body class="h-screen w-screen flex flex-col overflow-hidden">
+
+    <!-- BAR NAVIGASI ATAS -->
+    <header class="bg-slate-900/95 border-b border-slate-800 px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2 z-30 shadow-xl shrink-0">
+        <!-- Logo & Tajuk -->
+        <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-amber-400 via-orange-500 to-rose-600 flex items-center justify-center shadow-lg shadow-orange-500/20">
+                <svg class="w-5 h-5 sm:w-6 sm:h-6 text-slate-950" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+                    <polyline points="3.27 6.96 12 12.01 20.73 6.96"/>
+                    <line x1="12" y1="22.08" x2="12" y2="12"/>
+                </svg>
+            </div>
+            <div>
+                <div class="flex items-center gap-2">
+                    <h1 class="text-base sm:text-lg font-extrabold tracking-tight bg-gradient-to-r from-amber-300 via-yellow-200 to-emerald-300 bg-clip-text text-transparent">
+                        Bengkel Elektronik 3D
+                    </h1>
+                    <span class="px-1.5 py-0.5 text-[10px] font-extrabold bg-indigo-500/20 text-indigo-300 border border-indigo-500/40 rounded-md">WebGL 3D</span>
+                </div>
+                <p class="text-[11px] text-slate-400 hidden md:block">Putar kamera, bina litar 3D, uji aliran elektron & baiki kesilapan</p>
+            </div>
+        </div>
+
+        <!-- Penukar Mod Permainan -->
+        <div class="flex items-center bg-slate-800/90 p-1 rounded-xl border border-slate-700/80">
+            <button id="btn-mode-challenge" onclick="switchMode('challenge')" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-indigo-600 text-white shadow">
+                🎯 Cabaran
+            </button>
+            <button id="btn-mode-sandbox" onclick="switchMode('sandbox')" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-all text-slate-300 hover:text-white">
+                🎨 Bebas 3D
+            </button>
+        </div>
+
+        <!-- Alat & Kawalan Utama -->
+        <div class="flex items-center gap-1.5 sm:gap-2">
+            <!-- Mod Pemadam (Eraser) -->
+            <button id="btn-eraser-mode" onclick="toggleEraserMode()" class="px-2.5 sm:px-3 py-2 rounded-xl bg-slate-800 hover:bg-rose-950/70 text-slate-300 hover:text-rose-300 text-xs font-bold border border-slate-700 transition flex items-center gap-1.5" title="Klik komponen atau wayar untuk buang">
+                <span>🧹</span> <span class="hidden sm:inline">Mod Pemadam</span>
+            </button>
+
+            <button onclick="clearBoard()" class="px-2.5 sm:px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold border border-slate-700 transition flex items-center gap-1.5" title="Kosongkan Papan 3D">
+                <span>🗑️</span> <span class="hidden md:inline">Kosongkan</span>
+            </button>
+
+            <button id="btn-test-circuit" onclick="testCircuit()" class="px-3.5 sm:px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-extrabold text-xs sm:text-sm shadow-lg shadow-emerald-500/25 transition transform active:scale-95 flex items-center gap-1.5">
+                <span>⚡</span> Uji Litar
+            </button>
+        </div>
+    </header>
+
+    <!-- KANDUNGAN UTAMA -->
+    <div class="flex-1 flex flex-col lg:flex-row overflow-hidden relative">
+
+        <!-- PANEL KIRI: MISI & PALET KOMPONEN 3D -->
+        <aside class="w-full lg:w-80 bg-slate-900/95 border-b lg:border-b-0 lg:border-r border-slate-800 flex flex-col justify-between z-20 max-h-[36vh] lg:max-h-none overflow-y-auto shrink-0">
+            
+            <!-- Kotak Misi (Mod Cabaran) -->
+            <div id="challenge-panel" class="p-3.5 border-b border-slate-800 bg-gradient-to-b from-indigo-950/40 to-slate-900">
+                <div class="flex items-center justify-between mb-1.5">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-400">Misi Cabaran 3D</span>
+                    <div class="flex items-center gap-1">
+                        <button onclick="prevLevel()" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-xs text-slate-300" title="Cabaran Sebelumnya">◀</button>
+                        <span id="level-indicator" class="text-xs font-mono-tech bg-indigo-900/60 text-indigo-200 px-2 py-0.5 rounded border border-indigo-700/50">1 / 5</span>
+                        <button onclick="nextLevel()" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-xs text-slate-300" title="Cabaran Seterusnya">▶</button>
+                    </div>
+                </div>
+                <h2 id="mission-title" class="text-sm sm:text-base font-bold text-white mb-1">1. Litar Asas LED</h2>
+                <p id="mission-desc" class="text-xs text-slate-300 leading-relaxed mb-2.5">
+                    Nyalakan LED Merah menggunakan Bateri 3V. Sambungkan kutub Positif (+) ke kaki panjang (+) LED dan Negatif (-) ke (-).
+                </p>
+                <div class="flex items-center justify-between text-[11px] text-slate-400 bg-slate-800/80 px-2.5 py-1.5 rounded-lg border border-slate-700/60">
+                    <span class="truncate pr-2" id="mission-hint">💡 Klik terminal + dan seret ke terminal lain</span>
+                    <button onclick="loadStarterTemplate()" class="text-amber-400 hover:text-amber-300 font-bold underline shrink-0">Reset Misi</button>
+                </div>
+            </div>
+
+            <!-- Kotak Mod Bebas -->
+            <div id="sandbox-panel" class="hidden p-3.5 border-b border-slate-800 bg-gradient-to-b from-emerald-950/30 to-slate-900">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-400">Mod Kreatif Bebas 3D</span>
+                <h2 class="text-sm sm:text-base font-bold text-white mt-0.5 mb-1">Studio Reka Cipta</h2>
+                <p class="text-xs text-slate-300 leading-relaxed">
+                    Tambah seberapa banyak komponen 3D, susun di atas papan PCB, sambung litar selari atau bersiri, dan lihat elektron mengalir!
+                </p>
+            </div>
+
+            <!-- Palet Komponen Elektronik 3D -->
+            <div class="p-3.5 flex-1">
+                <div class="flex items-center justify-between mb-2">
+                    <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Tambah Komponen 3D</h3>
+                    <span class="text-[10px] text-slate-500">Klik untuk letak</span>
+                </div>
+
+                <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-2 gap-2">
+                    <!-- Bateri 3V -->
+                    <button onclick="addComponent('battery3v')" class="group p-2 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/80 hover:border-amber-500/60 transition flex items-center gap-2 text-left">
+                        <div class="w-8 h-8 rounded-lg bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-base shrink-0">🔋</div>
+                        <div class="min-w-0">
+                            <span class="block text-xs font-bold text-slate-200 group-hover:text-amber-300 truncate">Bateri 3V</span>
+                            <span class="block text-[10px] text-slate-400 truncate">Selamat LED</span>
+                        </div>
+                    </button>
+
+                    <!-- Bateri 9V -->
+                    <button onclick="addComponent('battery9v')" class="group p-2 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/80 hover:border-orange-500/60 transition flex items-center gap-2 text-left">
+                        <div class="w-8 h-8 rounded-lg bg-orange-500/15 border border-orange-500/30 flex items-center justify-center text-base shrink-0">⚡</div>
+                        <div class="min-w-0">
+                            <span class="block text-xs font-bold text-slate-200 group-hover:text-orange-300 truncate">Bateri 9V</span>
+                            <span class="block text-[10px] text-slate-400 truncate">Kuasa Tinggi</span>
+                        </div>
+                    </button>
+
+                    <!-- Perintang -->
+                    <button onclick="addComponent('resistor')" class="group p-2 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/80 hover:border-cyan-500/60 transition flex items-center gap-2 text-left">
+                        <div class="w-8 h-8 rounded-lg bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-base shrink-0">〰️</div>
+                        <div class="min-w-0">
+                            <span class="block text-xs font-bold text-slate-200 group-hover:text-cyan-300 truncate">Perintang</span>
+                            <span class="block text-[10px] text-slate-400 truncate">220Ω Pelindung</span>
+                        </div>
+                    </button>
+
+                    <!-- Suis Tekan -->
+                    <button onclick="addComponent('switch')" class="group p-2 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/80 hover:border-sky-500/60 transition flex items-center gap-2 text-left">
+                        <div class="w-8 h-8 rounded-lg bg-sky-500/15 border border-sky-500/30 flex items-center justify-center text-base shrink-0">🔘</div>
+                        <div class="min-w-0">
+                            <span class="block text-xs font-bold text-slate-200 group-hover:text-sky-300 truncate">Suis Tekan</span>
+                            <span class="block text-[10px] text-slate-400 truncate">ON / OFF</span>
+                        </div>
+                    </button>
+
+                    <!-- LED Merah -->
+                    <button onclick="addComponent('led_red')" class="group p-2 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/80 hover:border-red-500/60 transition flex items-center gap-2 text-left">
+                        <div class="w-8 h-8 rounded-lg bg-red-500/20 border border-red-500/40 flex items-center justify-center text-base shrink-0">🔴</div>
+                        <div class="min-w-0">
+                            <span class="block text-xs font-bold text-slate-200 group-hover:text-red-400 truncate">LED Merah</span>
+                            <span class="block text-[10px] text-slate-400 truncate">Berkutub +/-</span>
+                        </div>
+                    </button>
+
+                    <!-- LED Hijau -->
+                    <button onclick="addComponent('led_green')" class="group p-2 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/80 hover:border-emerald-500/60 transition flex items-center gap-2 text-left">
+                        <div class="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center text-base shrink-0">🟢</div>
+                        <div class="min-w-0">
+                            <span class="block text-xs font-bold text-slate-200 group-hover:text-emerald-400 truncate">LED Hijau</span>
+                            <span class="block text-[10px] text-slate-400 truncate">Berkutub +/-</span>
+                        </div>
+                    </button>
+
+                    <!-- LED Biru -->
+                    <button onclick="addComponent('led_blue')" class="group p-2 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/80 hover:border-blue-500/60 transition flex items-center gap-2 text-left">
+                        <div class="w-8 h-8 rounded-lg bg-blue-500/20 border border-blue-500/40 flex items-center justify-center text-base shrink-0">🔵</div>
+                        <div class="min-w-0">
+                            <span class="block text-xs font-bold text-slate-200 group-hover:text-blue-400 truncate">LED Biru</span>
+                            <span class="block text-[10px] text-slate-400 truncate">Berkutub +/-</span>
+                        </div>
+                    </button>
+
+                    <!-- Buzzer -->
+                    <button onclick="addComponent('buzzer')" class="group p-2 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/80 hover:border-purple-500/60 transition flex items-center gap-2 text-left">
+                        <div class="w-8 h-8 rounded-lg bg-purple-500/20 border border-purple-500/40 flex items-center justify-center text-base shrink-0">📢</div>
+                        <div class="min-w-0">
+                            <span class="block text-xs font-bold text-slate-200 group-hover:text-purple-400 truncate">Buzzer Piezo</span>
+                            <span class="block text-[10px] text-slate-400 truncate">Bunyi Penggera</span>
+                        </div>
+                    </button>
+
+                    <!-- Motor DC -->
+                    <button onclick="addComponent('motor')" class="col-span-2 sm:col-span-4 lg:col-span-2 group p-2 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/80 hover:border-yellow-500/60 transition flex items-center gap-2.5 text-left">
+                        <div class="w-8 h-8 rounded-lg bg-yellow-500/20 border border-yellow-500/40 flex items-center justify-center text-base shrink-0">⚙️</div>
+                        <div>
+                            <span class="block text-xs font-bold text-slate-200 group-hover:text-yellow-300">Motor DC & Kipas 3D</span>
+                            <span class="block text-[10px] text-slate-400">Berputar apabila mendapat kuasa</span>
+                        </div>
+                    </button>
+                </div>
+
+                <!-- BAHAN KRAF & RANGKA PROJEK RBT (BOD IMPRA, KADBOD, BATANG AISKRIM DLL) -->
+                <div class="mt-4 pt-3 border-t border-slate-800">
+                    <div class="flex items-center justify-between mb-2">
+                        <h3 class="text-[11px] font-bold uppercase tracking-wider text-amber-400">🛠️ Bahan Kraf & Rangka 3D</h3>
+                        <span class="text-[10px] text-slate-500">Bina struktur</span>
+                    </div>
+
+                    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-2 gap-2">
+                        <!-- Bod Impra (Plastik Beralun) -->
+                        <button onclick="addComponent('craft_impra')" class="group p-2 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/80 hover:border-sky-400/60 transition flex items-center gap-2 text-left">
+                            <div class="w-8 h-8 rounded-lg bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-base shrink-0">🟦</div>
+                            <div class="min-w-0">
+                                <span class="block text-xs font-bold text-slate-200 group-hover:text-sky-300 truncate">Bod Impra</span>
+                                <span class="block text-[10px] text-slate-400 truncate">Plastik beralun</span>
+                            </div>
+                        </button>
+
+                        <!-- Kadbod (Cardboard) -->
+                        <button onclick="addComponent('craft_cardboard')" class="group p-2 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/80 hover:border-amber-600/60 transition flex items-center gap-2 text-left">
+                            <div class="w-8 h-8 rounded-lg bg-amber-700/25 border border-amber-600/40 flex items-center justify-center text-base shrink-0">📦</div>
+                            <div class="min-w-0">
+                                <span class="block text-xs font-bold text-slate-200 group-hover:text-amber-300 truncate">Kadbod</span>
+                                <span class="block text-[10px] text-slate-400 truncate">Tapak / Dinding</span>
+                            </div>
+                        </button>
+
+                        <!-- Batang Aiskrim -->
+                        <button onclick="addComponent('craft_popsicle')" class="group p-2 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/80 hover:border-yellow-500/60 transition flex items-center gap-2 text-left">
+                            <div class="w-8 h-8 rounded-lg bg-yellow-600/20 border border-yellow-500/40 flex items-center justify-center text-base shrink-0">🪵</div>
+                            <div class="min-w-0">
+                                <span class="block text-xs font-bold text-slate-200 group-hover:text-yellow-300 truncate">Batang Aiskrim</span>
+                                <span class="block text-[10px] text-slate-400 truncate">Jambatan / Tiang</span>
+                            </div>
+                        </button>
+
+                        <!-- Tiang / Bongkah Kayu -->
+                        <button onclick="addComponent('craft_pillar')" class="group p-2 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/80 hover:border-orange-500/60 transition flex items-center gap-2 text-left">
+                            <div class="w-8 h-8 rounded-lg bg-orange-600/20 border border-orange-500/40 flex items-center justify-center text-base shrink-0">🗼</div>
+                            <div class="min-w-0">
+                                <span class="block text-xs font-bold text-slate-200 group-hover:text-orange-300 truncate">Tiang Kayu</span>
+                                <span class="block text-[10px] text-slate-400 truncate">Penyokong Tinggi</span>
+                            </div>
+                        </button>
+
+                        <!-- Kotak Rumah / Projek -->
+                        <button onclick="addComponent('craft_box')" class="group p-2 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/80 hover:border-teal-500/60 transition flex items-center gap-2 text-left">
+                            <div class="w-8 h-8 rounded-lg bg-teal-500/20 border border-teal-500/40 flex items-center justify-center text-base shrink-0">🏠</div>
+                            <div class="min-w-0">
+                                <span class="block text-xs font-bold text-slate-200 group-hover:text-teal-300 truncate">Kotak Projek</span>
+                                <span class="block text-[10px] text-slate-400 truncate">Rangka Rumah/Bot</span>
+                            </div>
+                        </button>
+
+                        <!-- Roda Kadbod -->
+                        <button onclick="addComponent('craft_wheel')" class="group p-2 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/80 hover:border-rose-400/60 transition flex items-center gap-2 text-left">
+                            <div class="w-8 h-8 rounded-lg bg-rose-500/20 border border-rose-400/40 flex items-center justify-center text-base shrink-0">🛞</div>
+                            <div class="min-w-0">
+                                <span class="block text-xs font-bold text-slate-200 group-hover:text-rose-300 truncate">Roda Kadbod</span>
+                                <span class="block text-[10px] text-slate-400 truncate">Model Kereta/Kincir</span>
+                            </div>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Panduan Kawalan 3D -->
+                <div class="mt-3 p-2.5 rounded-xl bg-slate-800/50 border border-slate-800 text-[11px] text-slate-400 space-y-1">
+                    <p class="font-bold text-slate-300">🎮 Kawalan Bengkel 3D:</p>
+                    <p>• <span class="text-slate-200">Seret Komponen</span> di atas papan untuk ubah kedudukan.</p>
+                    <p>• <span class="text-amber-300">Seret Pin Terminal (+/-)</span> ke pin lain untuk sambung wayar 3D.</p>
+                    <p>• <span class="text-rose-400">Klik Komponen/Wayar</span> untuk buka butang <b>Padam (Tong Sampah)</b> atau tekan <kbd class="px-1 py-0.5 bg-slate-700 rounded text-[10px]">Delete</kbd>.</p>
+                    <p>• <span class="text-sky-300">Seret Ruang Kosong</span> (atau klik kanan) untuk putar kamera 3D.</p>
+                </div>
+            </div>
+        </aside>
+
+        <!-- RUANG KANVAS 3D UTAMA -->
+        <main class="flex-1 relative bg-slate-950 overflow-hidden" id="canvas-3d-container">
+            
+            <!-- BAR KAWALAN KAMERA 3D & STATUS (ATAS) -->
+            <div class="absolute top-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 pointer-events-none z-10">
+                <!-- Penunjuk Status & Wayar -->
+                <div class="flex items-center gap-2 pointer-events-auto">
+                    <div class="bg-slate-900/90 backdrop-blur-md border border-slate-700/80 px-3 py-1.5 rounded-xl text-xs flex items-center gap-2 shadow-lg">
+                        <span id="status-dot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                        <span id="status-text" class="text-slate-200 font-semibold">Papan 3D Sedia</span>
+                        <span class="text-slate-600">|</span>
+                        <span id="wire-count-label" class="font-mono-tech text-amber-300">0 Wayar</span>
+                    </div>
+                </div>
+
+                <!-- Kawalan Sudut Kamera 3D -->
+                <div class="flex items-center gap-1.5 bg-slate-900/90 backdrop-blur-md border border-slate-700/80 p-1 rounded-xl shadow-lg pointer-events-auto">
+                    <button onclick="setCameraPreset('3d')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 transition flex items-center gap-1" title="Pandangan Serong 3D">
+                        <span>🎥</span> <span class="hidden sm:inline">Sudut 3D</span>
+                    </button>
+                    <button onclick="setCameraPreset('top')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 transition flex items-center gap-1" title="Pandangan Atas Lurus">
+                        <span>📐</span> <span class="hidden sm:inline">Atas</span>
+                    </button>
+                    <button onclick="zoomCamera(-2.5)" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200" title="Zum Masuk">➕</button>
+                    <button onclick="zoomCamera(2.5)" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200" title="Zum Keluar">➖</button>
+                </div>
+            </div>
+
+            <!-- SEPANDUK MOD PEMADAM AKTIF -->
+            <div id="eraser-banner" class="hidden absolute top-16 left-1/2 -translate-x-1/2 bg-rose-600/95 text-white px-4 py-1.5 rounded-full text-xs font-extrabold shadow-lg border border-rose-400 flex items-center gap-2 z-20 animate-bounce">
+                <span>🧹 Mod Pemadam Aktif: Klik mana-mana komponen atau wayar 3D untuk membuangnya!</span>
+                <button onclick="toggleEraserMode()" class="bg-rose-900 hover:bg-rose-800 px-2 py-0.5 rounded-full text-[10px]">Selesai</button>
+            </div>
+
+            <!-- BAR TINDAKAN TERAPUNG UNTUK ITEM DIPILIH (PADAM / PUTAR / TOGGLE SUIS) -->
+            <div id="selection-toolbar" class="hidden absolute bottom-4 left-1/2 -translate-x-1/2 bg-slate-900/95 backdrop-blur-md border border-slate-700 px-3.5 py-2 rounded-2xl shadow-2xl z-20 flex flex-wrap items-center justify-center gap-2">
+                <div class="flex items-center gap-2 pr-2 border-r border-slate-700">
+                    <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                    <span id="selected-item-name" class="text-xs font-bold text-white">Komponen Dipilih</span>
+                </div>
+
+                <!-- Butang Toggle Suis (Hanya muncul jika Suis dipilih) -->
+                <button id="btn-toggle-switch" onclick="toggleSelectedSwitch()" class="hidden px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs transition flex items-center gap-1">
+                    <span>🔘</span> Tukar ON/OFF
+                </button>
+
+                <!-- Butang Tegak / Baring (Untuk semua komponen & bahan kraf) -->
+                <button id="btn-stand-craft" onclick="toggleStandCraft()" class="hidden px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs transition flex items-center gap-1" title="Berdirikan atau Baringkan (Kekunci V)">
+                    <span>🧍</span> Berdiri / Baring
+                </button>
+
+                <!-- Butang Tukar Warna Bod Impra -->
+                <button id="btn-color-craft" onclick="cycleCraftColor()" class="hidden px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white font-bold text-xs transition flex items-center gap-1" title="Tukar Warna Bahan">
+                    <span>🎨</span> Warna
+                </button>
+
+                <!-- Butang Putar 90 Darjah -->
+                <button id="btn-rotate-comp" onclick="rotateSelectedComponent(90)" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs border border-slate-600 transition flex items-center gap-1" title="Putar 90 darjah (Kekunci R)">
+                    <span>🔄</span> Putar 90°
+                </button>
+
+                <!-- Butang Putar 180 Darjah (Terbalikkan Arah) -->
+                <button id="btn-rotate-180" onclick="rotateSelectedComponent(180)" class="px-3 py-1.5 rounded-xl bg-indigo-900/90 hover:bg-indigo-700 text-indigo-100 font-bold text-xs border border-indigo-500/60 transition flex items-center gap-1" title="Terbalikkan arah komponen 180 darjah">
+                    <span>🔁</span> Putar 180°
+                </button>
+
+                <!-- Butang Padam (Tong Sampah Merah) -->
+                <button onclick="deleteSelectedItem()" class="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs shadow-md shadow-rose-600/30 transition flex items-center gap-1.5">
+                    <span>🗑️</span> Padam
+                </button>
+            </div>
+
+            <!-- PANEL PANDUAN LANGKAH DEMI LANGKAH (BILA SALAH BUAT) -->
+            <div id="step-guide-card" class="hidden absolute top-16 right-3 sm:right-4 w-[calc(100%-1.5rem)] sm:w-96 bg-slate-900/95 backdrop-blur-md border-2 border-amber-400 rounded-2xl p-4 shadow-2xl z-20">
+                <div class="flex items-center justify-between mb-2">
+                    <div class="flex items-center gap-2">
+                        <span class="w-7 h-7 rounded-lg bg-amber-400 text-slate-950 font-extrabold flex items-center justify-center text-sm">🧭</span>
+                        <div>
+                            <h4 class="text-sm font-extrabold text-amber-300">Panduan Cara yang Betul</h4>
+                            <p id="step-counter-text" class="text-[11px] text-slate-400">Langkah 1 daripada 3</p>
+                        </div>
+                    </div>
+                    <button onclick="closeStepGuide()" class="text-slate-400 hover:text-white px-2 py-1 rounded-lg bg-slate-800 text-xs font-bold">✕</button>
+                </div>
+
+                <div class="bg-slate-800/90 border border-slate-700 rounded-xl p-3 mb-3">
+                    <p id="step-instruction-text" class="text-xs sm:text-sm text-white font-medium leading-relaxed">
+                        Sambungkan terminal Positif (+) Bateri ke kaki LED.
+                    </p>
+                </div>
+
+                <div class="flex items-center justify-between gap-2">
+                    <button id="btn-prev-step" onclick="prevGuideStep()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300 disabled:opacity-40">
+                        ◀ Sebelum
+                    </button>
+                    <button onclick="autoFixCurrentStep()" class="px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/60 text-amber-300 text-xs font-bold transition">
+                        ✨ Pasang Langkah Ini
+                    </button>
+                    <button id="btn-next-step" onclick="nextGuideStep()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white">
+                        Seterusnya ▶
+                    </button>
+                </div>
+            </div>
+
+            <!-- KOTAK DIAGNOSTIK UJIAN LITAR -->
+            <div id="diagnostic-modal" class="hidden absolute inset-x-3 bottom-16 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 sm:w-[33rem] bg-slate-900/95 backdrop-blur-md border-2 rounded-2xl p-4 shadow-2xl z-30 transition-all">
+                <div class="flex items-start gap-3">
+                    <div id="diag-icon" class="w-11 h-11 rounded-xl flex items-center justify-center text-2xl shrink-0 bg-rose-500/20 border border-rose-500/40">
+                        ⚠️
+                    </div>
+                    <div class="flex-1">
+                        <div class="flex items-center justify-between">
+                            <h3 id="diag-title" class="text-base font-extrabold text-rose-400">Litar Pintas Dikesan!</h3>
+                            <button onclick="closeDiagnostic()" class="text-slate-400 hover:text-white text-xs bg-slate-800 px-2.5 py-1 rounded-lg font-bold">Tutup</button>
+                        </div>
+                        <p id="diag-message" class="text-xs sm:text-sm text-slate-200 mt-1 leading-relaxed">
+                            Wayar menyambung terus kutub (+) dan (-) bateri tanpa beban!
+                        </p>
+                        
+                        <div class="mt-3 flex flex-wrap items-center gap-2">
+                            <button id="diag-btn-fix" onclick="startStepByStepGuide()" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-orange-400 text-slate-950 font-extrabold text-xs shadow-md transition flex items-center gap-1.5">
+                                <span>🛠️</span> Tunjukkan Cara yang Betul (Langkah demi Langkah)
+                            </button>
+                            <button id="diag-btn-next-level" onclick="nextLevel()" class="hidden px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-500 text-slate-950 font-extrabold text-xs shadow-md transition">
+                                Cabaran Seterusnya ➔
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <script>
+        /* =========================================================================
+           1. SISTEM AUDIO SINTESIS (WEB AUDIO API)
+           ========================================================================= */
+        const AudioEngine = (() => {
+            let ctx = null;
+            function init() {
+                if (!ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    ctx = new AudioCtx();
+                }
+                if (ctx.state === 'suspended') ctx.resume();
+            }
+
+            return {
+                playClick() {
+                    init();
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(620, ctx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(190, ctx.currentTime + 0.06);
+                    gain.gain.setValueAtTime(0.18, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.06);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start();
+                    osc.stop(ctx.currentTime + 0.06);
+                },
+                playDelete() {
+                    init();
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(320, ctx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(110, ctx.currentTime + 0.12);
+                    gain.gain.setValueAtTime(0.2, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.12);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start();
+                    osc.stop(ctx.currentTime + 0.12);
+                },
+                playConnect() {
+                    init();
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(480, ctx.currentTime);
+                    osc.frequency.setValueAtTime(720, ctx.currentTime + 0.07);
+                    gain.gain.setValueAtTime(0.18, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.16);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start();
+                    osc.stop(ctx.currentTime + 0.16);
+                },
+                playBuzzer(duration = 0.7) {
+                    init();
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(230, ctx.currentTime);
+                    osc.frequency.linearRampToValueAtTime(250, ctx.currentTime + duration);
+                    gain.gain.setValueAtTime(0.16, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + duration);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start();
+                    osc.stop(ctx.currentTime + duration);
+                },
+                playMotor(fast = true) {
+                    init();
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(fast ? 150 : 90, ctx.currentTime);
+                    osc.frequency.linearRampToValueAtTime(fast ? 200 : 110, ctx.currentTime + 0.7);
+                    gain.gain.setValueAtTime(0.18, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.75);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start();
+                    osc.stop(ctx.currentTime + 0.75);
+                },
+                playError() {
+                    init();
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(165, ctx.currentTime);
+                    osc.frequency.linearRampToValueAtTime(85, ctx.currentTime + 0.35);
+                    gain.gain.setValueAtTime(0.24, ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.38);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start();
+                    osc.stop(ctx.currentTime + 0.38);
+                },
+                playSuccess() {
+                    init();
+                    const notes = [523.25, 659.25, 783.99, 1046.50];
+                    notes.forEach((freq, idx) => {
+                        const osc = ctx.createOscillator();
+                        const gain = ctx.createGain();
+                        osc.type = 'triangle';
+                        osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.09);
+                        gain.gain.setValueAtTime(0.2, ctx.currentTime + idx * 0.09);
+                        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + idx * 0.09 + 0.25);
+                        osc.connect(gain);
+                        gain.connect(ctx.destination);
+                        osc.start(ctx.currentTime + idx * 0.09);
+                        osc.stop(ctx.currentTime + idx * 0.09 + 0.25);
+                    });
+                }
+            };
+        })();
+
+        /* =========================================================================
+           2. DATA PERINGKAT CABARAN (5 MISI)
+           ========================================================================= */
+        const CHALLENGES = [
+            {
+                id: 1,
+                title: "1. Litar Asas LED 3D",
+                desc: "Nyalakan LED Merah menggunakan Bateri 3V. Sambungkan pin Positif (+) merah bateri ke pin (+) LED Merah, dan pin Negatif (-) ke pin (-) LED.",
+                hint: "Bateri 3V selamat disambung terus ke LED tanpa perintang.",
+                starter: [
+                    { id: 'c1', type: 'battery3v', x: -3.5, z: 0, rot: 0 },
+                    { id: 'c2', type: 'led_red', x: 3.5, z: 0, rot: 0 }
+                ],
+                solutionSteps: [
+                    { text: "Langkah 1: Sambungkan terminal Positif (+) Bateri 3V ke terminal Positif (+) LED Merah.", from: { comp: 'c1', pin: 'pos' }, to: { comp: 'c2', pin: 'pos' } },
+                    { text: "Langkah 2: Sambungkan terminal Negatif (-) LED Merah kembali ke terminal Negatif (-) Bateri 3V.", from: { comp: 'c2', pin: 'neg' }, to: { comp: 'c1', pin: 'neg' } }
+                ],
+                validate(sim) {
+                    const lit = sim.activeComponents.find(c => c.type === 'led_red' && c.state === 'on');
+                    if (!lit) return { ok: false, msg: "LED Merah belum menyala. Pastikan wayar menyambung (+) bateri ke (+) LED dan (-) LED ke (-) bateri." };
+                    return { ok: true, msg: "Tahniah! Anda berjaya membina litar lengkap 3D pertama anda dan melihat aliran elektron!" };
+                }
+            },
+            {
+                id: 2,
+                title: "2. Kawalan Suis Tekan 3D",
+                desc: "Kawal LED Hijau menggunakan Suis Tekan dan Bateri 3V. Klik pada butang Suis 3D untuk menekannya (ON) sebelum menekan Uji Litar!",
+                hint: "Susun secara bersiri: Bateri 3V (+) ➔ Suis ➔ LED Hijau (+) ➔ Bateri 3V (-).",
+                starter: [
+                    { id: 'c1', type: 'battery3v', x: -4.2, z: 1.5, rot: 0 },
+                    { id: 'c2', type: 'switch', x: 0, z: -2.2, rot: 0, closed: true },
+                    { id: 'c3', type: 'led_green', x: 4.2, z: 1.5, rot: 0 }
+                ],
+                solutionSteps: [
+                    { text: "Langkah 1: Sambungkan (+) Bateri 3V ke terminal kiri Suis Tekan.", from: { comp: 'c1', pin: 'pos' }, to: { comp: 'c2', pin: 'a' } },
+                    { text: "Langkah 2: Sambungkan terminal kanan Suis Tekan ke (+) LED Hijau.", from: { comp: 'c2', pin: 'b' }, to: { comp: 'c3', pin: 'pos' } },
+                    { text: "Langkah 3: Lengkapkan litar dengan menyambung (-) LED Hijau ke (-) Bateri 3V.", from: { comp: 'c3', pin: 'neg' }, to: { comp: 'c1', pin: 'neg' } }
+                ],
+                validate(sim) {
+                    const sw = components.find(c => c.type === 'switch');
+                    if (!sw) return { ok: false, msg: "Litar ini memerlukan Suis Tekan!" };
+                    const lit = sim.activeComponents.find(c => c.type === 'led_green' && c.state === 'on');
+                    if (!lit) {
+                        if (!sw.closed) return { ok: false, msg: "Butang Suis masih belum ditekan (OFF)! Klik pada Suis 3D untuk menekannya ke bawah." };
+                        return { ok: false, msg: "LED Hijau belum menyala. Periksa sambungan wayar antara Bateri, Suis dan LED." };
+                    }
+                    return { ok: true, msg: "Hebat! Suis tekan 3D berjaya mengawal aliran elektrik ke LED Hijau!" };
+                }
+            },
+            {
+                id: 3,
+                title: "3. Perlindungan Voltan Tinggi (9V)",
+                desc: "Gunakan Bateri 9V untuk menyalakan LED Biru. AWAS: Voltan 9V akan membakar LED jika tidak dilindungi oleh Perintang (Resistor) 220Ω!",
+                hint: "Laluan arus wajib melalui Perintang sebelum masuk ke LED Biru.",
+                starter: [
+                    { id: 'c1', type: 'battery9v', x: -4.2, z: 1.5, rot: 0 },
+                    { id: 'c2', type: 'resistor', x: 0, z: -2.2, rot: 0 },
+                    { id: 'c3', type: 'led_blue', x: 4.2, z: 1.5, rot: 0 }
+                ],
+                solutionSteps: [
+                    { text: "Langkah 1: Sambungkan (+) Bateri 9V ke kaki kiri Perintang 220Ω.", from: { comp: 'c1', pin: 'pos' }, to: { comp: 'c2', pin: 'a' } },
+                    { text: "Langkah 2: Sambungkan kaki kanan Perintang ke (+) LED Biru.", from: { comp: 'c2', pin: 'b' }, to: { comp: 'c3', pin: 'pos' } },
+                    { text: "Langkah 3: Sambungkan (-) LED Biru ke (-) Bateri 9V.", from: { comp: 'c3', pin: 'neg' }, to: { comp: 'c1', pin: 'neg' } }
+                ],
+                validate(sim) {
+                    const lit = sim.activeComponents.find(c => c.type === 'led_blue' && c.state === 'on');
+                    if (!lit) return { ok: false, msg: "LED Biru tidak menyala dengan selamat. Pastikan arus melalui Perintang dan masuk ke (+) LED." };
+                    return { ok: true, msg: "Cemerlang! Perintang berjaya menurunkan arus 9V supaya LED Biru menyala terang tanpa terbakar!" };
+                }
+            },
+            {
+                id: 4,
+                title: "4. Penggera Bunyi & Cahaya",
+                desc: "Bina sistem penggera menggunakan Bateri 9V di mana Buzzer berbunyi DAN LED Merah menyala selamat (dengan Perintang) secara serentak!",
+                hint: "Gunakan sambungan selari (parallel) dari (+) Bateri 9V ke cabang Buzzer dan cabang Perintang+LED.",
+                starter: [
+                    { id: 'c1', type: 'battery9v', x: -4.5, z: 0, rot: 0 },
+                    { id: 'c2', type: 'resistor', x: -0.5, z: -2.5, rot: 0 },
+                    { id: 'c3', type: 'led_red', x: 3.8, z: -2.5, rot: 0 },
+                    { id: 'c4', type: 'buzzer', x: 1.5, z: 2.5, rot: 0 }
+                ],
+                solutionSteps: [
+                    { text: "Langkah 1: Sambungkan (+) Bateri 9V ke Perintang.", from: { comp: 'c1', pin: 'pos' }, to: { comp: 'c2', pin: 'a' } },
+                    { text: "Langkah 2: Sambungkan Perintang ke (+) LED Merah.", from: { comp: 'c2', pin: 'b' }, to: { comp: 'c3', pin: 'pos' } },
+                    { text: "Langkah 3: Sambungkan (-) LED Merah ke (-) Bateri 9V.", from: { comp: 'c3', pin: 'neg' }, to: { comp: 'c1', pin: 'neg' } },
+                    { text: "Langkah 4: Buat cabang selari dari (+) Bateri 9V ke (+) Buzzer.", from: { comp: 'c1', pin: 'pos' }, to: { comp: 'c4', pin: 'pos' } },
+                    { text: "Langkah 5: Lengkapkan cabang Buzzer dari (-) Buzzer ke (-) Bateri 9V.", from: { comp: 'c4', pin: 'neg' }, to: { comp: 'c1', pin: 'neg' } }
+                ],
+                validate(sim) {
+                    const led = sim.activeComponents.find(c => c.type === 'led_red' && c.state === 'on');
+                    const buz = sim.activeComponents.find(c => c.type === 'buzzer' && c.state === 'on');
+                    if (led && buz) return { ok: true, msg: "Kringgg! Sistem penggera bunyi dan cahaya anda berfungsi dengan sempurna!" };
+                    return { ok: false, msg: "Pastikan kedua-dua LED Merah menyala dengan selamat dan Buzzer berbunyi serentak." };
+                }
+            },
+            {
+                id: 5,
+                title: "5. Kipas Penyejuk Automatik 3D",
+                desc: "Cabaran Terakhir! Bina litar kipas penyejuk menggunakan Bateri 9V, Suis Tekan, Perintang (untuk mengawal kelajuan kipas), dan Motor DC.",
+                hint: "Susunan bersiri: Bateri 9V (+) ➔ Suis ➔ Perintang ➔ Motor DC (+) ➔ Bateri 9V (-).",
+                starter: [
+                    { id: 'c1', type: 'battery9v', x: -4.5, z: 1.5, rot: 0 },
+                    { id: 'c2', type: 'switch', x: -1.5, z: -2.5, rot: 0, closed: true },
+                    { id: 'c3', type: 'resistor', x: 2.2, z: -2.5, rot: 0 },
+                    { id: 'c4', type: 'motor', x: 4.2, z: 1.5, rot: 0 }
+                ],
+                solutionSteps: [
+                    { text: "Langkah 1: Sambungkan (+) Bateri 9V ke Suis Tekan.", from: { comp: 'c1', pin: 'pos' }, to: { comp: 'c2', pin: 'a' } },
+                    { text: "Langkah 2: Sambungkan Suis Tekan ke Perintang.", from: { comp: 'c2', pin: 'b' }, to: { comp: 'c3', pin: 'a' } },
+                    { text: "Langkah 3: Sambungkan Perintang ke (+) Motor DC.", from: { comp: 'c3', pin: 'b' }, to: { comp: 'c4', pin: 'pos' } },
+                    { text: "Langkah 4: Sambungkan (-) Motor DC kembali ke (-) Bateri 9V.", from: { comp: 'c4', pin: 'neg' }, to: { comp: 'c1', pin: 'neg' } }
+                ],
+                validate(sim) {
+                    const motor = sim.activeComponents.find(c => c.type === 'motor' && c.state === 'on');
+                    const hasRes = components.some(c => c.type === 'resistor');
+                    const hasSw = components.some(c => c.type === 'switch');
+                    if (!motor) return { ok: false, msg: "Kipas Motor DC tidak berpusing. Periksa sambungan dan pastikan Suis ditekan (ON)." };
+                    if (!hasRes) return { ok: false, msg: "Pasangkan Perintang dalam litar untuk mengawal kelajuan putaran kipas!" };
+                    if (!hasSw) return { ok: false, msg: "Sertakan Suis Tekan untuk menghidupkan dan mematikan kipas!" };
+                    return { ok: true, msg: "TAHNIAH JURUTERA 3D! Anda telah menamatkan semua cabaran litar elektronik!" };
+                }
+            }
+        ];
+
+        const COMPONENT_NAMES = {
+            battery3v: 'Bateri 3V',
+            battery9v: 'Bateri 9V',
+            resistor: 'Perintang 220Ω',
+            switch: 'Suis Tekan',
+            led_red: 'LED Merah',
+            led_green: 'LED Hijau',
+            led_blue: 'LED Biru',
+            buzzer: 'Buzzer Piezo',
+            motor: 'Motor DC & Kipas',
+            craft_impra: 'Bod Impra (Plastik Beralun)',
+            craft_cardboard: 'Kadbod (Cardboard)',
+            craft_popsicle: 'Batang Aiskrim Kayu',
+            craft_pillar: 'Tiang / Bongkah Kayu',
+            craft_box: 'Kotak Projek Kadbod',
+            craft_wheel: 'Roda Kadbod & Lidi'
+        };
+
+        const IMPRA_COLORS = [0x0284c7, 0xe11d48, 0x16a34a, 0xfacc15, 0xf8fafc, 0x9333ea];
+
+        /* =========================================================================
+           3. PEMBOLEH UBAH KEADAAN & ENJIN 3D THREE.JS
+           ========================================================================= */
+        let scene, camera, renderer, boardMesh;
+        let raycaster = new THREE.Raycaster();
+        let mouse = new THREE.Vector2();
+        let dragPlane;
+
+        // Kamera Orbit Tersuai (Licin & Mudah Dikawal)
+        let camTarget = new THREE.Vector3(0, 0, 0);
+        let camSpherical = { radius: 15.5, phi: 0.78, theta: 0.0 }; // phi = sudut dari atas, theta = putaran mendatar
+        let isOrbiting = false;
+        let orbitStart = { x: 0, y: 0 };
+
+        // Data Litar
+        let gameMode = 'challenge';
+        let currentLevelIdx = 0;
+        let components = []; // { id, type, x, z, rot, closed, state, speed, group, pins3D, animParts }
+        let wires = [];      // { id, from, to, color, energized, mesh, curve }
+        let nextCompId = 1;
+        let nextWireId = 1;
+
+        // Pemilihan & Pemadaman
+        let selectedItem = null; // { kind: 'comp'|'wire', id }
+        let selectionRing3D = null;
+        let eraserMode = false;
+
+        // Seret Komponen & Sambung Wayar 3D
+        let draggingComp = null;
+        let dragOffset = new THREE.Vector3();
+        let wiringStart = null; // { compId, pinId, worldPos }
+        let tempWireMesh = null;
+
+        // Animasi Zarah 3D (Elektron, Asap, Percikan Api, Panduan)
+        let electronParticles = [];
+        let effectParticles = [];
+        let guideMarkers3D = [];
+        let activeGuideSteps = [];
+        let currentGuideStepIdx = 0;
+
+        /* =========================================================================
+           4. INISIALISASI DUNIA 3D (THREE.JS SCENE, LIGHTING, BREADBOARD)
+           ========================================================================= */
+        function init3D() {
+            const container = document.getElementById('canvas-3d-container');
+            const width = container.clientWidth;
+            const height = container.clientHeight;
+
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x090d16);
+            scene.fog = new THREE.FogExp2(0x090d16, 0.022);
+
+            camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 100);
+            updateCameraTransform();
+
+            renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+            renderer.setSize(width, height);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            container.appendChild(renderer.domElement);
+
+            // Pencahayaan Studio Elektronik
+            const ambientLight = new THREE.AmbientLight(0xdbeafe, 0.65);
+            scene.add(ambientLight);
+
+            const dirLight = new THREE.DirectionalLight(0xffffff, 0.95);
+            dirLight.position.set(8, 16, 10);
+            dirLight.castShadow = true;
+            dirLight.shadow.mapSize.width = 2048;
+            dirLight.shadow.mapSize.height = 2048;
+            dirLight.shadow.camera.near = 2;
+            dirLight.shadow.camera.far = 35;
+            const d = 10;
+            dirLight.shadow.camera.left = -d;
+            dirLight.shadow.camera.right = d;
+            dirLight.shadow.camera.top = d;
+            dirLight.shadow.camera.bottom = -d;
+            dirLight.shadow.bias = -0.0005;
+            scene.add(dirLight);
+
+            const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.35);
+            rimLight.position.set(-10, 8, -10);
+            scene.add(rimLight);
+
+            // Bina Meja Kerja & Papan PCB / Breadboard 3D
+            buildWorkbench3D();
+
+            // Satah halimunan untuk seretan mendatar (Y = 0.2)
+            dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.2);
+
+            // Gelung Penanda Pemilihan 3D
+            const ringGeo = new THREE.RingGeometry(1.15, 1.32, 32);
+            ringGeo.rotateX(-Math.PI / 2);
+            const ringMat = new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide });
+            selectionRing3D = new THREE.Mesh(ringGeo, ringMat);
+            selectionRing3D.position.y = 0.23;
+            selectionRing3D.visible = false;
+            scene.add(selectionRing3D);
+
+            // Pendengar Acara
+            setupPointerEvents(renderer.domElement);
+            window.addEventListener('resize', onWindowResize);
+            window.addEventListener('keydown', onKeyDown);
+        }
+
+        function buildWorkbench3D() {
+            // Meja kerja gelap di bawah
+            const deskGeo = new THREE.BoxGeometry(40, 0.5, 40);
+            const deskMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.85, metalness: 0.1 });
+            const desk = new THREE.Mesh(deskGeo, deskMat);
+            desk.position.y = -0.45;
+            desk.receiveShadow = true;
+            scene.add(desk);
+
+            // Tekstur Papan PCB / Breadboard Hijau Gelap Moden
+            const canvas = document.createElement('canvas');
+            canvas.width = 1024;
+            canvas.height = 768;
+            const ctx = canvas.getContext('2d');
+
+            // Latar papan PCB
+            ctx.fillStyle = '#112a26';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Sempadan emas PCB
+            ctx.strokeStyle = '#d97706';
+            ctx.lineWidth = 14;
+            ctx.strokeRect(10, 10, canvas.width - 20, canvas.height - 20);
+
+            // Grid lubang & garisan litar halus
+            ctx.strokeStyle = 'rgba(52, 211, 153, 0.14)';
+            ctx.lineWidth = 2;
+            const step = 32;
+            for (let x = step; x < canvas.width; x += step) {
+                ctx.beginPath(); ctx.moveTo(x, 20); ctx.lineTo(x, canvas.height - 20); ctx.stroke();
+            }
+            for (let y = step; y < canvas.height; y += step) {
+                ctx.beginPath(); ctx.moveTo(20, y); ctx.lineTo(canvas.width - 20, y); ctx.stroke();
+            }
+
+            // Titik pad tembaga
+            for (let x = step; x < canvas.width - 16; x += step) {
+                for (let y = step; y < canvas.height - 16; y += step) {
+                    ctx.fillStyle = '#b45309';
+                    ctx.beginPath(); ctx.arc(x, y, 4.5, 0, Math.PI * 2); ctx.fill();
+                    ctx.fillStyle = '#090d16';
+                    ctx.beginPath(); ctx.arc(x, y, 2, 0, Math.PI * 2); ctx.fill();
+                }
+            }
+
+            const pcbTex = new THREE.CanvasTexture(canvas);
+            pcbTex.anisotropy = 8;
+
+            const boardGeo = new THREE.BoxGeometry(15, 0.4, 11);
+            const sideMat = new THREE.MeshStandardMaterial({ color: 0x064e3b, roughness: 0.6 });
+            const topMat = new THREE.MeshStandardMaterial({ map: pcbTex, roughness: 0.45, metalness: 0.15 });
+            boardMesh = new THREE.Mesh(boardGeo, [sideMat, sideMat, topMat, sideMat, sideMat, sideMat]);
+            boardMesh.position.y = 0;
+            boardMesh.receiveShadow = true;
+            scene.add(boardMesh);
+        }
+
+        /* =========================================================================
+           5. PEMBINA MODEL KOMPONEN ELEKTRONIK 3D TERPERINCI
+           ========================================================================= */
+        function createLabelSprite(text, bgColor = '#0f172a', textColor = '#ffffff') {
+            const canvas = document.createElement('canvas');
+            canvas.width = 128;
+            canvas.height = 64;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = bgColor;
+            ctx.beginPath();
+            ctx.roundRect(8, 8, 112, 48, 14);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+
+            ctx.fillStyle = textColor;
+            ctx.font = 'bold 28px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(text, 64, 34);
+
+            const tex = new THREE.CanvasTexture(canvas);
+            const mat = new THREE.SpriteMaterial({ map: tex, transparent: true });
+            const sprite = new THREE.Sprite(mat);
+            sprite.scale.set(0.9, 0.45, 1);
+            return sprite;
+        }
+
+        function createPinMesh(pinId, label, colorHex, posVec) {
+            const pinGroup = new THREE.Group();
+            pinGroup.position.copy(posVec);
+
+            // Tiang logam terminal
+            const postGeo = new THREE.CylinderGeometry(0.11, 0.11, 0.42, 16);
+            const postMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.85, roughness: 0.2 });
+            const post = new THREE.Mesh(postGeo, postMat);
+            post.position.y = 0.21;
+            post.castShadow = true;
+            pinGroup.add(post);
+
+            // Bebola penyambung berwarna (+ Merah, - Biru/Hitam, Umum Kuning/Cyan)
+            const orbGeo = new THREE.SphereGeometry(0.22, 20, 20);
+            const orbMat = new THREE.MeshStandardMaterial({
+                color: colorHex,
+                emissive: colorHex,
+                emissiveIntensity: 0.35,
+                roughness: 0.3
+            });
+            const orb = new THREE.Mesh(orbGeo, orbMat);
+            orb.position.y = 0.44;
+            orb.userData = { isPin: true, pinId };
+            pinGroup.add(orb);
+
+            // Sfera halimunan lebih besar untuk memudahkan klik/sentuhan jari
+            const hitGeo = new THREE.SphereGeometry(0.38, 12, 12);
+            const hitMat = new THREE.MeshBasicMaterial({ visible: false });
+            const hitMesh = new THREE.Mesh(hitGeo, hitMat);
+            hitMesh.position.y = 0.44;
+            hitMesh.userData = { isPin: true, pinId };
+            pinGroup.add(hitMesh);
+
+            if (label) {
+                const lbl = createLabelSprite(label, colorHex === 0xef4444 ? '#991b1b' : (colorHex === 0x3b82f6 ? '#1e3a8a' : '#1e293b'));
+                lbl.position.set(0, 0.92, 0);
+                lbl.scale.set(0.55, 0.28, 1);
+                pinGroup.add(lbl);
+            }
+
+            return { group: pinGroup, orb, hitMesh, localPos: new THREE.Vector3(posVec.x, posVec.y + 0.44, posVec.z) };
+        }
+
+        function buildComponent3D(compData) {
+            const root = new THREE.Group();
+            root.position.set(compData.x, 0.2, compData.z);
+            root.rotation.order = 'YXZ';
+            root.rotation.y = compData.rot || 0;
+            root.userData = { compId: compData.id };
+
+            const pins3D = {};
+            const animParts = {};
+
+            if (compData.type === 'battery3v') {
+                // Pemegang Bateri Syiling / Sel 3V
+                const base = new THREE.Mesh(
+                    new THREE.BoxGeometry(1.9, 0.28, 1.3),
+                    new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 })
+                );
+                base.position.y = 0.14;
+                base.castShadow = true;
+                base.receiveShadow = true;
+                root.add(base);
+
+                // Sel Bateri Perak 3V
+                const cell = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.55, 0.55, 0.24, 32),
+                    new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.85, roughness: 0.2 })
+                );
+                cell.position.y = 0.34;
+                cell.castShadow = true;
+                root.add(cell);
+
+                const lbl = createLabelSprite('3V', '#f59e0b', '#090d16');
+                lbl.position.set(0, 0.72, 0);
+                lbl.scale.set(0.75, 0.38, 1);
+                root.add(lbl);
+
+                const pPos = createPinMesh('pos', '+', 0xef4444, new THREE.Vector3(0.75, 0.2, 0));
+                const pNeg = createPinMesh('neg', '-', 0x3b82f6, new THREE.Vector3(-0.75, 0.2, 0));
+                root.add(pPos.group, pNeg.group);
+                pins3D.pos = pPos;
+                pins3D.neg = pNeg;
+
+            } else if (compData.type === 'battery9v') {
+                // Badan Bateri Kotak 9V
+                const body = new THREE.Mesh(
+                    new THREE.BoxGeometry(2.1, 0.9, 1.35),
+                    new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.45 })
+                );
+                body.position.set(-0.15, 0.45, 0);
+                body.castShadow = true;
+                body.receiveShadow = true;
+                root.add(body);
+
+                // Jalur Oren / Emas 9V
+                const band = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.65, 0.92, 1.37),
+                    new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.4 })
+                );
+                band.position.set(0.55, 0.45, 0);
+                root.add(band);
+
+                const lbl = createLabelSprite('9V', '#ea580c', '#ffffff');
+                lbl.position.set(-0.1, 1.15, 0);
+                lbl.scale.set(0.8, 0.4, 1);
+                root.add(lbl);
+
+                const pPos = createPinMesh('pos', '+', 0xef4444, new THREE.Vector3(1.1, 0.2, -0.35));
+                const pNeg = createPinMesh('neg', '-', 0x3b82f6, new THREE.Vector3(1.1, 0.2, 0.35));
+                root.add(pPos.group, pNeg.group);
+                pins3D.pos = pPos;
+                pins3D.neg = pNeg;
+
+            } else if (compData.type === 'resistor') {
+                // Tapak Kecil & Kaki Wayar
+                const wireRod = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.04, 0.04, 2.0, 12),
+                    new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.85, roughness: 0.2 })
+                );
+                wireRod.rotation.z = Math.PI / 2;
+                wireRod.position.y = 0.36;
+                wireRod.castShadow = true;
+                root.add(wireRod);
+
+                // Badan Seramik Perintang 220 Ohm
+                const body = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.24, 0.24, 0.95, 24),
+                    new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.5 })
+                );
+                body.rotation.z = Math.PI / 2;
+                body.position.y = 0.36;
+                body.castShadow = true;
+                root.add(body);
+
+                // Jalur Kod Warna (Merah, Merah, Coklat, Emas)
+                const stripeColors = [0xdc2626, 0xdc2626, 0x78350f, 0xf59e0b];
+                stripeColors.forEach((col, i) => {
+                    const stripe = new THREE.Mesh(
+                        new THREE.CylinderGeometry(0.248, 0.248, 0.08, 24),
+                        new THREE.MeshStandardMaterial({ color: col })
+                    );
+                    stripe.rotation.z = Math.PI / 2;
+                    stripe.position.set(-0.26 + i * 0.17, 0.36, 0);
+                    root.add(stripe);
+                });
+
+                const lbl = createLabelSprite('220Ω', '#0e7490', '#ffffff');
+                lbl.position.set(0, 0.88, 0);
+                lbl.scale.set(0.8, 0.38, 1);
+                root.add(lbl);
+
+                const pA = createPinMesh('a', '', 0xfacc15, new THREE.Vector3(-1.05, 0, 0));
+                const pB = createPinMesh('b', '', 0xfacc15, new THREE.Vector3(1.05, 0, 0));
+                root.add(pA.group, pB.group);
+                pins3D.a = pA;
+                pins3D.b = pB;
+
+            } else if (compData.type === 'switch') {
+                // Tapak Suis Tekan
+                const base = new THREE.Mesh(
+                    new THREE.BoxGeometry(1.5, 0.32, 1.3),
+                    new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5 })
+                );
+                base.position.y = 0.16;
+                base.castShadow = true;
+                base.receiveShadow = true;
+                root.add(base);
+
+                // Butang Tekan 3D (Bergerak turun bila ON)
+                const btnMat = new THREE.MeshStandardMaterial({
+                    color: compData.closed ? 0x10b981 : 0x0ea5e9,
+                    emissive: compData.closed ? 0x059669 : 0x000000,
+                    emissiveIntensity: 0.35,
+                    roughness: 0.3
+                });
+                const btnMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.44, 0.36, 24), btnMat);
+                btnMesh.position.y = compData.closed ? 0.36 : 0.48;
+                btnMesh.castShadow = true;
+                root.add(btnMesh);
+                animParts.switchBtn = btnMesh;
+
+                const lbl = createLabelSprite(compData.closed ? 'ON' : 'OFF', compData.closed ? '#065f46' : '#1e293b', '#ffffff');
+                lbl.position.set(0, 0.95, 0);
+                lbl.scale.set(0.75, 0.36, 1);
+                root.add(lbl);
+                animParts.switchLabel = lbl;
+
+                const pA = createPinMesh('a', '', 0x38bdf8, new THREE.Vector3(-0.95, 0, 0));
+                const pB = createPinMesh('b', '', 0x38bdf8, new THREE.Vector3(0.95, 0, 0));
+                root.add(pA.group, pB.group);
+                pins3D.a = pA;
+                pins3D.b = pB;
+
+            } else if (compData.type.startsWith('led_')) {
+                const colorMap = {
+                    led_red: 0xef4444,
+                    led_green: 0x22c55e,
+                    led_blue: 0x3b82f6
+                };
+                const ledCol = colorMap[compData.type] || 0xef4444;
+
+                // Tapak Pemegang LED
+                const holder = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.45, 0.52, 0.25, 24),
+                    new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6 })
+                );
+                holder.position.y = 0.125;
+                holder.castShadow = true;
+                root.add(holder);
+
+                // Kubah Kaca LED 3D
+                const domeMat = new THREE.MeshStandardMaterial({
+                    color: ledCol,
+                    emissive: ledCol,
+                    emissiveIntensity: 0.15,
+                    roughness: 0.15,
+                    transparent: true,
+                    opacity: 0.92
+                });
+                const domeBody = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.5, 24), domeMat);
+                domeBody.position.y = 0.5;
+                domeBody.castShadow = true;
+                root.add(domeBody);
+
+                const domeTop = new THREE.Mesh(new THREE.SphereGeometry(0.32, 24, 16, 0, Math.PI * 2, 0, Math.PI / 2), domeMat);
+                domeTop.position.y = 0.75;
+                root.add(domeTop);
+
+                // Cahaya PointLight apabila LED menyala
+                const pointLight = new THREE.PointLight(ledCol, 0, 6);
+                pointLight.position.set(0, 0.85, 0);
+                root.add(pointLight);
+
+                animParts.domeMat = domeMat;
+                animParts.pointLight = pointLight;
+                animParts.baseColor = ledCol;
+
+                const pPos = createPinMesh('pos', '+', 0xef4444, new THREE.Vector3(-0.75, 0, 0));
+                const pNeg = createPinMesh('neg', '-', 0x3b82f6, new THREE.Vector3(0.75, 0, 0));
+                root.add(pPos.group, pNeg.group);
+                pins3D.pos = pPos;
+                pins3D.neg = pNeg;
+
+            } else if (compData.type === 'buzzer') {
+                // Badan Silinder Buzzer Piezo
+                const body = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.65, 0.65, 0.55, 28),
+                    new THREE.MeshStandardMaterial({ color: 0x1e1b4b, roughness: 0.45 })
+                );
+                body.position.y = 0.28;
+                body.castShadow = true;
+                root.add(body);
+
+                // Lubang Bunyi & Plat Loyang Tengah
+                const ring = new THREE.Mesh(
+                    new THREE.RingGeometry(0.16, 0.42, 24),
+                    new THREE.MeshStandardMaterial({ color: 0x9333ea, side: THREE.DoubleSide })
+                );
+                ring.rotation.x = -Math.PI / 2;
+                ring.position.y = 0.56;
+                root.add(ring);
+
+                const hole = new THREE.Mesh(
+                    new THREE.CircleGeometry(0.15, 20),
+                    new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.8, roughness: 0.2 })
+                );
+                hole.rotation.x = -Math.PI / 2;
+                hole.position.y = 0.562;
+                root.add(hole);
+
+                animParts.buzzerBody = body;
+
+                const pPos = createPinMesh('pos', '+', 0xef4444, new THREE.Vector3(-0.95, 0, 0));
+                const pNeg = createPinMesh('neg', '-', 0x3b82f6, new THREE.Vector3(0.95, 0, 0));
+                root.add(pPos.group, pNeg.group);
+                pins3D.pos = pPos;
+                pins3D.neg = pNeg;
+
+            } else if (compData.type === 'motor') {
+                // Tapak Motor DC
+                const mount = new THREE.Mesh(
+                    new THREE.BoxGeometry(1.4, 0.22, 1.1),
+                    new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6 })
+                );
+                mount.position.y = 0.11;
+                mount.castShadow = true;
+                root.add(mount);
+
+                // Badan Silinder Motor Logam
+                const motorCan = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.48, 0.48, 1.15, 24),
+                    new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.8, roughness: 0.25 })
+                );
+                motorCan.rotation.z = Math.PI / 2;
+                motorCan.position.y = 0.58;
+                motorCan.castShadow = true;
+                root.add(motorCan);
+
+                // Aci & Bilah Kipas 3D di Atas / Hujung
+                const shaft = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.06, 0.06, 0.45, 12),
+                    new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.9 })
+                );
+                shaft.position.set(0, 1.15, 0);
+                root.add(shaft);
+
+                const fanHub = new THREE.Group();
+                fanHub.position.set(0, 1.36, 0);
+
+                const hubCap = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.18, 0.2, 0.16, 16),
+                    new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.3 })
+                );
+                fanHub.add(hubCap);
+
+                // 3 Bilah Kipas
+                const bladeMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.35 });
+                for (let b = 0; b < 3; b++) {
+                    const bladePivot = new THREE.Group();
+                    bladePivot.rotation.y = (b * Math.PI * 2) / 3;
+                    const blade = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.04, 0.24), bladeMat);
+                    blade.position.set(0.48, 0, 0);
+                    blade.rotation.x = 0.25;
+                    blade.castShadow = true;
+                    bladePivot.add(blade);
+                    fanHub.add(bladePivot);
+                }
+                root.add(fanHub);
+                animParts.fanHub = fanHub;
+
+                const pPos = createPinMesh('pos', '+', 0xef4444, new THREE.Vector3(-0.95, 0, 0.35));
+                const pNeg = createPinMesh('neg', '-', 0x3b82f6, new THREE.Vector3(-0.95, 0, -0.35));
+                root.add(pPos.group, pNeg.group);
+                pins3D.pos = pPos;
+                pins3D.neg = pNeg;
+
+            } else if (compData.type === 'craft_impra') {
+                // BOD IMPRA (Corrugated Plastic Sheet) dengan tekstur garis beralun
+                const col = compData.craftColor || 0x0284c7;
+                const texCanvas = document.createElement('canvas');
+                texCanvas.width = 256;
+                texCanvas.height = 256;
+                const tctx = texCanvas.getContext('2d');
+                tctx.fillStyle = '#' + col.toString(16).padStart(6, '0');
+                tctx.fillRect(0, 0, 256, 256);
+                // Garis alur plastik impra
+                tctx.fillStyle = 'rgba(255,255,255,0.14)';
+                for (let y = 0; y < 256; y += 8) {
+                    tctx.fillRect(0, y, 256, 3);
+                }
+                const impraTex = new THREE.CanvasTexture(texCanvas);
+
+                const geo = new THREE.BoxGeometry(3.4, 0.14, 2.4);
+                const mat = new THREE.MeshStandardMaterial({ map: impraTex, roughness: 0.35, metalness: 0.05 });
+                const sheet = new THREE.Mesh(geo, mat);
+                sheet.position.y = 0.07;
+                sheet.castShadow = true;
+                sheet.receiveShadow = true;
+                root.add(sheet);
+
+            } else if (compData.type === 'craft_cardboard') {
+                // KADBOD COKLAT (Corrugated Cardboard) dengan tekstur kertas kraf
+                const texCanvas = document.createElement('canvas');
+                texCanvas.width = 256;
+                texCanvas.height = 256;
+                const tctx = texCanvas.getContext('2d');
+                tctx.fillStyle = '#b08968';
+                tctx.fillRect(0, 0, 256, 256);
+                tctx.strokeStyle = 'rgba(92, 64, 51, 0.18)';
+                tctx.lineWidth = 2;
+                for (let i = 0; i < 256; i += 10) {
+                    tctx.beginPath(); tctx.moveTo(0, i); tctx.lineTo(256, i); tctx.stroke();
+                }
+                const cbTex = new THREE.CanvasTexture(texCanvas);
+
+                const geo = new THREE.BoxGeometry(3.2, 0.18, 2.2);
+                const mat = new THREE.MeshStandardMaterial({ map: cbTex, roughness: 0.85 });
+                const card = new THREE.Mesh(geo, mat);
+                card.position.y = 0.09;
+                card.castShadow = true;
+                card.receiveShadow = true;
+                root.add(card);
+
+            } else if (compData.type === 'craft_popsicle') {
+                // BATANG AISKRIM KAYU (Popsicle Stick) dengan hujung bulat
+                const stickGroup = new THREE.Group();
+                const woodMat = new THREE.MeshStandardMaterial({ color: 0xe6ccb2, roughness: 0.7 });
+
+                const midBox = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.09, 0.36), woodMat);
+                midBox.castShadow = true;
+                midBox.receiveShadow = true;
+                stickGroup.add(midBox);
+
+                const capGeo = new THREE.CylinderGeometry(0.18, 0.18, 0.09, 16);
+                const cap1 = new THREE.Mesh(capGeo, woodMat);
+                cap1.position.x = -1.2;
+                cap1.castShadow = true;
+                stickGroup.add(cap1);
+
+                const cap2 = new THREE.Mesh(capGeo, woodMat);
+                cap2.position.x = 1.2;
+                cap2.castShadow = true;
+                stickGroup.add(cap2);
+
+                stickGroup.position.y = 0.05;
+                root.add(stickGroup);
+
+            } else if (compData.type === 'craft_pillar') {
+                // TIANG / BONGKAH KAYU PENYOKONG
+                const pillar = new THREE.Mesh(
+                    new THREE.BoxGeometry(0.65, 2.2, 0.65),
+                    new THREE.MeshStandardMaterial({ color: 0xd4a373, roughness: 0.75 })
+                );
+                pillar.position.y = 1.1;
+                pillar.castShadow = true;
+                pillar.receiveShadow = true;
+                root.add(pillar);
+
+            } else if (compData.type === 'craft_box') {
+                // KOTAK PROJEK / RANGKA RUMAH KADBOD
+                const boxMat = new THREE.MeshStandardMaterial({ color: 0xbc8a5f, roughness: 0.8 });
+                const boxBody = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.5, 1.9), boxMat);
+                boxBody.position.y = 0.75;
+                boxBody.castShadow = true;
+                boxBody.receiveShadow = true;
+                root.add(boxBody);
+
+                // Bumbung Impra Biru di atas kotak
+                const roofMat = new THREE.MeshStandardMaterial({ color: compData.craftColor || 0x0284c7, roughness: 0.4 });
+                const roof = new THREE.Mesh(new THREE.ConeGeometry(1.85, 0.85, 4), roofMat);
+                roof.rotation.y = Math.PI / 4;
+                roof.position.y = 1.92;
+                roof.castShadow = true;
+                root.add(roof);
+
+            } else if (compData.type === 'craft_wheel') {
+                // RODA KADBOD & GANDAR LIDI
+                const wheelGroup = new THREE.Group();
+                const tire = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.75, 0.75, 0.25, 28),
+                    new THREE.MeshStandardMaterial({ color: 0x9c6644, roughness: 0.85 })
+                );
+                tire.rotation.x = Math.PI / 2;
+                tire.castShadow = true;
+                wheelGroup.add(tire);
+
+                const hub = new THREE.Mesh(
+                    new THREE.CylinderGeometry(0.18, 0.18, 0.32, 16),
+                    new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.5 })
+                );
+                hub.rotation.x = Math.PI / 2;
+                wheelGroup.add(hub);
+
+                wheelGroup.position.y = 0.75;
+                root.add(wheelGroup);
+            }
+
+            // Tandakan semua mesh anak (kecuali pin) dengan compId supaya mudah diklik/diseret
+            root.traverse(child => {
+                if (child.isMesh && !child.userData.isPin) {
+                    child.userData.compId = compData.id;
+                }
+            });
+
+            // Jika mod Berdiri aktif: dirikan keseluruhan model 90 darjah dan laraskan tapak bawah tepat di atas permukaan papan (Y = 0.2)
+            if (compData.standing) {
+                root.rotation.z = Math.PI / 2;
+                root.updateMatrixWorld(true);
+                const box = new THREE.Box3().setFromObject(root);
+                if (isFinite(box.min.y)) {
+                    root.position.y += (0.2 - box.min.y);
+                }
+            }
+
+            scene.add(root);
+            compData.group = root;
+            compData.pins3D = pins3D;
+            compData.animParts = animParts;
+        }
+
+        function getPinWorldPos(compId, pinId) {
+            const comp = components.find(c => c.id === compId);
+            if (!comp || !comp.pins3D || !comp.pins3D[pinId]) return new THREE.Vector3(0, 0.5, 0);
+            comp.group.updateMatrixWorld(true);
+            const worldPos = new THREE.Vector3();
+            comp.pins3D[pinId].orb.getWorldPosition(worldPos);
+            return worldPos;
+        }
+
+        /* =========================================================================
+           6. PENGURUSAN WAYAR 3D & ZARAH ELEKTRON
+           ========================================================================= */
+        function createWireCurve(p1, p2) {
+            const dist = p1.distanceTo(p2);
+            const archHeight = Math.min(2.4, Math.max(0.7, dist * 0.28));
+            const mid1 = new THREE.Vector3().lerpVectors(p1, p2, 0.25);
+            mid1.y += archHeight;
+            const mid2 = new THREE.Vector3().lerpVectors(p1, p2, 0.75);
+            mid2.y += archHeight;
+            return new THREE.CatmullRomCurve3([p1, mid1, mid2, p2]);
+        }
+
+        function rebuildWireMesh(wireObj) {
+            if (wireObj.mesh) {
+                scene.remove(wireObj.mesh);
+                wireObj.mesh.geometry.dispose();
+                wireObj.mesh.material.dispose();
+            }
+            const p1 = getPinWorldPos(wireObj.from.comp, wireObj.from.pin);
+            const p2 = getPinWorldPos(wireObj.to.comp, wireObj.to.pin);
+            const curve = createWireCurve(p1, p2);
+            wireObj.curve = curve;
+
+            const tubeGeo = new THREE.TubeGeometry(curve, 28, 0.065, 10, false);
+            const isSelected = selectedItem && selectedItem.kind === 'wire' && selectedItem.id === wireObj.id;
+            const tubeMat = new THREE.MeshStandardMaterial({
+                color: isSelected ? 0xfacc15 : wireObj.color,
+                emissive: isSelected ? 0xfacc15 : (wireObj.energized ? wireObj.color : 0x000000),
+                emissiveIntensity: isSelected ? 0.6 : (wireObj.energized ? 0.35 : 0),
+                roughness: 0.35
+            });
+            const mesh = new THREE.Mesh(tubeGeo, tubeMat);
+            mesh.castShadow = true;
+            mesh.userData = { wireId: wireObj.id };
+            scene.add(mesh);
+            wireObj.mesh = mesh;
+        }
+
+        function updateAllWires() {
+            wires.forEach(w => rebuildWireMesh(w));
+            document.getElementById('wire-count-label').textContent = `${wires.length} Wayar`;
+        }
+
+        function addWire(from, to) {
+            if (from.comp === to.comp && from.pin === to.pin) return;
+            const exists = wires.some(w =>
+                (w.from.comp === from.comp && w.from.pin === from.pin && w.to.comp === to.comp && w.to.pin === to.pin) ||
+                (w.from.comp === to.comp && w.from.pin === to.pin && w.to.comp === from.comp && w.to.pin === from.pin)
+            );
+            if (exists) return;
+
+            const fromComp = components.find(c => c.id === from.comp);
+            let wireColor = 0xf59e0b; // Emas/Kuning
+            if (from.pin === 'pos') wireColor = 0xef4444; // Merah Positif
+            else if (from.pin === 'neg') wireColor = 0x3b82f6; // Biru Negatif
+            else if (fromComp && fromComp.type === 'switch') wireColor = 0x38bdf8;
+
+            const wireObj = {
+                id: 'w' + (nextWireId++),
+                from: { comp: from.comp, pin: from.pin },
+                to: { comp: to.comp, pin: to.pin },
+                color: wireColor,
+                energized: false,
+                mesh: null,
+                curve: null
+            };
+            wires.push(wireObj);
+            rebuildWireMesh(wireObj);
+            updateAllWires();
+            AudioEngine.playConnect();
+            resetSimulationVisuals();
+        }
+
+        function rebuildElectronParticles() {
+            electronParticles.forEach(p => scene.remove(p.mesh));
+            electronParticles = [];
+
+            const sphereGeo = new THREE.SphereGeometry(0.11, 12, 12);
+            const sphereMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+
+            wires.forEach(w => {
+                if (w.energized && w.curve) {
+                    for (let i = 0; i < 4; i++) {
+                        const mesh = new THREE.Mesh(sphereGeo, sphereMat);
+                        scene.add(mesh);
+                        electronParticles.push({
+                            mesh,
+                            curve: w.curve,
+                            t: i / 4,
+                            speed: 0.55
+                        });
+                    }
+                }
+            });
+        }
+
+        /* =========================================================================
+           7. PEMILIHAN, PEMADAMAN, PUTAR & BERDIRIKAN KOMPONEN
+           ========================================================================= */
+        function selectItem(kind, id) {
+            selectedItem = { kind, id };
+            const toolbar = document.getElementById('selection-toolbar');
+            const nameEl = document.getElementById('selected-item-name');
+            const btnSw = document.getElementById('btn-toggle-switch');
+            const btnStand = document.getElementById('btn-stand-craft');
+            const btnColor = document.getElementById('btn-color-craft');
+            const btnRot = document.getElementById('btn-rotate-comp');
+            const btnRot180 = document.getElementById('btn-rotate-180');
+
+            toolbar.classList.remove('hidden');
+            btnSw.classList.add('hidden');
+            btnStand.classList.add('hidden');
+            btnColor.classList.add('hidden');
+
+            if (kind === 'comp') {
+                const comp = components.find(c => c.id === id);
+                if (!comp) return clearSelection();
+                const deg = Math.round(((comp.rot || 0) * 180) / Math.PI) % 360;
+                const postLabel = comp.standing ? ' • Berdiri' : '';
+                nameEl.textContent = `${COMPONENT_NAMES[comp.type] || 'Komponen'} (${deg}°${postLabel})`;
+                btnRot.classList.remove('hidden');
+                btnRot180.classList.remove('hidden');
+                btnStand.classList.remove('hidden');
+
+                if (comp.type === 'switch') {
+                    btnSw.classList.remove('hidden');
+                }
+                if (comp.type === 'craft_impra' || comp.type === 'craft_box') {
+                    btnColor.classList.remove('hidden');
+                }
+
+                selectionRing3D.visible = true;
+                selectionRing3D.position.set(comp.x, 0.23, comp.z);
+            } else if (kind === 'wire') {
+                nameEl.textContent = 'Wayar Penyambung 3D';
+                btnRot.classList.add('hidden');
+                btnRot180.classList.add('hidden');
+                selectionRing3D.visible = false;
+            }
+            updateAllWires();
+        }
+
+        function clearSelection() {
+            selectedItem = null;
+            document.getElementById('selection-toolbar').classList.add('hidden');
+            if (selectionRing3D) selectionRing3D.visible = false;
+            updateAllWires();
+        }
+
+        function removeComponentById(compId) {
+            const idx = components.findIndex(c => c.id === compId);
+            if (idx === -1) return;
+            const comp = components[idx];
+            if (comp.group) scene.remove(comp.group);
+            components.splice(idx, 1);
+
+            // Padam semua wayar yang bersambung pada komponen ini
+            for (let i = wires.length - 1; i >= 0; i--) {
+                if (wires[i].from.comp === compId || wires[i].to.comp === compId) {
+                    if (wires[i].mesh) scene.remove(wires[i].mesh);
+                    wires.splice(i, 1);
+                }
+            }
+            if (selectedItem && selectedItem.kind === 'comp' && selectedItem.id === compId) {
+                clearSelection();
+            }
+            updateAllWires();
+            resetSimulationVisuals();
+            AudioEngine.playDelete();
+        }
+
+        function removeWireById(wireId) {
+            const idx = wires.findIndex(w => w.id === wireId);
+            if (idx === -1) return;
+            if (wires[idx].mesh) scene.remove(wires[idx].mesh);
+            wires.splice(idx, 1);
+            if (selectedItem && selectedItem.kind === 'wire' && selectedItem.id === wireId) {
+                clearSelection();
+            }
+            updateAllWires();
+            resetSimulationVisuals();
+            AudioEngine.playDelete();
+        }
+
+        function deleteSelectedItem() {
+            if (!selectedItem) return;
+            if (selectedItem.kind === 'comp') {
+                removeComponentById(selectedItem.id);
+            } else if (selectedItem.kind === 'wire') {
+                removeWireById(selectedItem.id);
+            }
+        }
+
+        function rotateSelectedComponent(degAngle = 90) {
+            if (!selectedItem || selectedItem.kind !== 'comp') return;
+            const comp = components.find(c => c.id === selectedItem.id);
+            if (!comp) return;
+            comp.rot = ((comp.rot || 0) + (degAngle * Math.PI) / 180) % (Math.PI * 2);
+            scene.remove(comp.group);
+            buildComponent3D(comp);
+            updateAllWires();
+            selectItem('comp', comp.id);
+            AudioEngine.playClick();
+        }
+
+        function toggleStandCraft() {
+            if (!selectedItem || selectedItem.kind !== 'comp') return;
+            const comp = components.find(c => c.id === selectedItem.id);
+            if (!comp) return;
+            comp.standing = !comp.standing;
+            scene.remove(comp.group);
+            buildComponent3D(comp);
+            updateAllWires();
+            selectItem('comp', comp.id);
+            AudioEngine.playClick();
+        }
+
+        function cycleCraftColor() {
+            if (!selectedItem || selectedItem.kind !== 'comp') return;
+            const comp = components.find(c => c.id === selectedItem.id);
+            if (!comp) return;
+            const curIdx = IMPRA_COLORS.indexOf(comp.craftColor || IMPRA_COLORS[0]);
+            comp.craftColor = IMPRA_COLORS[(curIdx + 1) % IMPRA_COLORS.length];
+            scene.remove(comp.group);
+            buildComponent3D(comp);
+            selectItem('comp', comp.id);
+            AudioEngine.playClick();
+        }
+
+        function toggleSwitchState(comp) {
+            comp.closed = !comp.closed;
+            scene.remove(comp.group);
+            buildComponent3D(comp);
+            updateAllWires();
+            if (selectedItem && selectedItem.kind === 'comp' && selectedItem.id === comp.id) {
+                selectItem('comp', comp.id);
+            }
+            resetSimulationVisuals();
+            AudioEngine.playClick();
+        }
+
+        function toggleSelectedSwitch() {
+            if (!selectedItem || selectedItem.kind !== 'comp') return;
+            const comp = components.find(c => c.id === selectedItem.id);
+            if (comp && comp.type === 'switch') {
+                toggleSwitchState(comp);
+            }
+        }
+
+        function toggleEraserMode() {
+            eraserMode = !eraserMode;
+            const btn = document.getElementById('btn-eraser-mode');
+            const banner = document.getElementById('eraser-banner');
+            if (eraserMode) {
+                btn.classList.add('bg-rose-600', 'text-white', 'border-rose-400');
+                btn.classList.remove('bg-slate-800', 'text-slate-300');
+                banner.classList.remove('hidden');
+                clearSelection();
+            } else {
+                btn.classList.remove('bg-rose-600', 'text-white', 'border-rose-400');
+                btn.classList.add('bg-slate-800', 'text-slate-300');
+                banner.classList.add('hidden');
+            }
+            AudioEngine.playClick();
+        }
+
+        function addComponent(type) {
+            const id = 'c' + (nextCompId++);
+            // Cari ruang kosong di papan
+            const offset = ((components.length % 5) - 2) * 1.6;
+            const zOffset = (Math.floor(components.length / 5) % 3 - 1) * 1.8;
+            const compData = {
+                id,
+                type,
+                x: Number(offset.toFixed(2)),
+                z: Number(zOffset.toFixed(2)),
+                rot: 0,
+                standing: false,
+                closed: type === 'switch' ? true : undefined,
+                craftColor: type === 'craft_impra' || type === 'craft_box' ? IMPRA_COLORS[0] : undefined,
+                state: 'off',
+                speed: 0
+            };
+            components.push(compData);
+            buildComponent3D(compData);
+            selectItem('comp', id);
+            resetSimulationVisuals();
+            AudioEngine.playClick();
+        }
+
+        function clearBoard() {
+            components.forEach(c => { if (c.group) scene.remove(c.group); });
+            wires.forEach(w => { if (w.mesh) scene.remove(w.mesh); });
+            components = [];
+            wires = [];
+            nextCompId = 1;
+            nextWireId = 1;
+            clearSelection();
+            clearGuideMarkers();
+            closeDiagnostic();
+            closeStepGuide();
+            resetSimulationVisuals();
+            updateAllWires();
+            AudioEngine.playDelete();
+        }
+
+        /* =========================================================================
+           8. INTERAKSI TETIKUS / SENTUHAN 3D & KAMERA ORBIT
+           ========================================================================= */
+        function updateCameraTransform() {
+            if (!camera) return;
+            const x = camTarget.x + camSpherical.radius * Math.sin(camSpherical.phi) * Math.sin(camSpherical.theta);
+            const y = camTarget.y + camSpherical.radius * Math.cos(camSpherical.phi);
+            const z = camTarget.z + camSpherical.radius * Math.sin(camSpherical.phi) * Math.cos(camSpherical.theta);
+            camera.position.set(x, y, z);
+            camera.lookAt(camTarget);
+        }
+
+        function setCameraPreset(preset) {
+            if (preset === 'top') {
+                camSpherical = { radius: 15.5, phi: 0.05, theta: 0 };
+            } else {
+                camSpherical = { radius: 15.5, phi: 0.78, theta: 0 };
+            }
+            updateCameraTransform();
+            AudioEngine.playClick();
+        }
+
+        function zoomCamera(delta) {
+            camSpherical.radius = Math.max(7, Math.min(25, camSpherical.radius + delta));
+            updateCameraTransform();
+        }
+
+        function updateNormalizedMouse(clientX, clientY) {
+            if (!renderer) return;
+            if (!mouse) mouse = new THREE.Vector2();
+            const rect = renderer.domElement.getBoundingClientRect();
+            mouse.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+            mouse.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+        }
+
+        function setupPointerEvents(domElement) {
+            let pointerDownPos = { x: 0, y: 0 };
+            let clickedCompForToggle = null;
+
+            domElement.addEventListener('contextmenu', e => e.preventDefault());
+
+            domElement.addEventListener('wheel', e => {
+                e.preventDefault();
+                zoomCamera(e.deltaY > 0 ? 1.2 : -1.2);
+            }, { passive: false });
+
+            domElement.addEventListener('pointerdown', e => {
+                if (!renderer || !camera) return;
+                updateNormalizedMouse(e.clientX, e.clientY);
+                pointerDownPos = { x: e.clientX, y: e.clientY };
+                clickedCompForToggle = null;
+
+                // Klik kanan selalu putar kamera
+                if (e.button === 2) {
+                    isOrbiting = true;
+                    orbitStart = { x: e.clientX, y: e.clientY };
+                    return;
+                }
+
+                raycaster.setFromCamera(mouse, camera);
+
+                // 1. Semak klik pada Pin Terminal (+/-) dahulu
+                const pinMeshes = [];
+                components.forEach(c => {
+                    if (c.pins3D) {
+                        Object.values(c.pins3D).forEach(p => pinMeshes.push(p.hitMesh));
+                    }
+                });
+                const pinHits = raycaster.intersectObjects(pinMeshes, false);
+                if (pinHits.length > 0 && !eraserMode) {
+                    const hitObj = pinHits[0].object;
+                    let parent = hitObj.parent;
+                    while (parent && !parent.userData.compId) parent = parent.parent;
+                    if (parent) {
+                        const worldPos = new THREE.Vector3();
+                        hitObj.getWorldPosition(worldPos);
+                        wiringStart = { compId: parent.userData.compId, pinId: hitObj.userData.pinId, worldPos };
+                        AudioEngine.playClick();
+                        return;
+                    }
+                }
+
+                // 2. Semak klik pada Badan Komponen
+                const compRoots = components.map(c => c.group);
+                const compHits = raycaster.intersectObjects(compRoots, true);
+                if (compHits.length > 0) {
+                    const compId = compHits[0].object.userData.compId;
+                    if (compId) {
+                        if (eraserMode) {
+                            removeComponentById(compId);
+                            return;
+                        }
+                        const comp = components.find(c => c.id === compId);
+                        selectItem('comp', compId);
+                        clickedCompForToggle = comp;
+
+                        // Mula seret komponen atas papan
+                        const intersectPt = new THREE.Vector3();
+                        if (raycaster.ray.intersectPlane(dragPlane, intersectPt)) {
+                            draggingComp = comp;
+                            dragOffset.set(comp.x - intersectPt.x, 0, comp.z - intersectPt.z);
+                        }
+                        return;
+                    }
+                }
+
+                // 3. Semak klik pada Wayar 3D
+                const wireMeshes = wires.map(w => w.mesh).filter(Boolean);
+                const wireHits = raycaster.intersectObjects(wireMeshes, false);
+                if (wireHits.length > 0) {
+                    const wireId = wireHits[0].object.userData.wireId;
+                    if (wireId) {
+                        if (eraserMode) {
+                            removeWireById(wireId);
+                        } else {
+                            selectItem('wire', wireId);
+                            AudioEngine.playClick();
+                        }
+                        return;
+                    }
+                }
+
+                // 4. Klik ruang kosong -> Putar kamera orbit & nyahpilih
+                clearSelection();
+                isOrbiting = true;
+                orbitStart = { x: e.clientX, y: e.clientY };
+            });
+
+            window.addEventListener('pointermove', e => {
+                if (!renderer || !camera) return;
+                updateNormalizedMouse(e.clientX, e.clientY);
+
+                if (isOrbiting) {
+                    const dx = e.clientX - orbitStart.x;
+                    const dy = e.clientY - orbitStart.y;
+                    orbitStart = { x: e.clientX, y: e.clientY };
+                    camSpherical.theta -= dx * 0.008;
+                    camSpherical.phi = Math.max(0.12, Math.min(1.42, camSpherical.phi - dy * 0.008));
+                    updateCameraTransform();
+                    return;
+                }
+
+                if (draggingComp) {
+                    raycaster.setFromCamera(mouse, camera);
+                    const intersectPt = new THREE.Vector3();
+                    if (raycaster.ray.intersectPlane(dragPlane, intersectPt)) {
+                        const nx = Math.max(-6.4, Math.min(6.4, intersectPt.x + dragOffset.x));
+                        const nz = Math.max(-4.4, Math.min(4.4, intersectPt.z + dragOffset.z));
+                        draggingComp.x = nx;
+                        draggingComp.z = nz;
+                        draggingComp.group.position.x = nx;
+                        draggingComp.group.position.z = nz;
+                        if (selectionRing3D && selectionRing3D.visible) {
+                            selectionRing3D.position.set(nx, 0.23, nz);
+                        }
+                        updateAllWires();
+                    }
+                    return;
+                }
+
+                if (wiringStart) {
+                    raycaster.setFromCamera(mouse, camera);
+                    const intersectPt = new THREE.Vector3();
+                    if (raycaster.ray.intersectPlane(dragPlane, intersectPt)) {
+                        intersectPt.y = 0.65;
+                        if (tempWireMesh) {
+                            scene.remove(tempWireMesh);
+                            tempWireMesh.geometry.dispose();
+                            tempWireMesh.material.dispose();
+                        }
+                        const curve = createWireCurve(wiringStart.worldPos, intersectPt);
+                        const geo = new THREE.TubeGeometry(curve, 20, 0.055, 8, false);
+                        const mat = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+                        tempWireMesh = new THREE.Mesh(geo, mat);
+                        scene.add(tempWireMesh);
+                    }
+                }
+            });
+
+            window.addEventListener('pointerup', e => {
+                if (!renderer || !camera) return;
+                const movedDist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+
+                // Jika pengguna klik Suis Tekan tanpa menyeretnya, tukar ON/OFF terus
+                if (clickedCompForToggle && clickedCompForToggle.type === 'switch' && movedDist < 6) {
+                    toggleSwitchState(clickedCompForToggle);
+                }
+
+                if (wiringStart) {
+                    updateNormalizedMouse(e.clientX, e.clientY);
+                    raycaster.setFromCamera(mouse, camera);
+                    const pinMeshes = [];
+                    components.forEach(c => {
+                        if (c.pins3D) {
+                            Object.values(c.pins3D).forEach(p => pinMeshes.push(p.hitMesh));
+                        }
+                    });
+                    const pinHits = raycaster.intersectObjects(pinMeshes, false);
+                    if (pinHits.length > 0) {
+                        const hitObj = pinHits[0].object;
+                        let parent = hitObj.parent;
+                        while (parent && !parent.userData.compId) parent = parent.parent;
+                        if (parent) {
+                            addWire(
+                                { comp: wiringStart.compId, pin: wiringStart.pinId },
+                                { comp: parent.userData.compId, pin: hitObj.userData.pinId }
+                            );
+                        }
+                    }
+                    if (tempWireMesh) {
+                        scene.remove(tempWireMesh);
+                        tempWireMesh.geometry.dispose();
+                        tempWireMesh.material.dispose();
+                        tempWireMesh = null;
+                    }
+                    wiringStart = null;
+                }
+
+                draggingComp = null;
+                isOrbiting = false;
+                clickedCompForToggle = null;
+            });
+        }
+
+        function onKeyDown(e) {
+            if (e.key === 'Delete' || e.key === 'Backspace') {
+                deleteSelectedItem();
+            } else if (e.key === 'r' || e.key === 'R') {
+                rotateSelectedComponent(e.shiftKey ? 180 : 90);
+            } else if (e.key === 'v' || e.key === 'V') {
+                toggleStandCraft();
+            }
+        }
+
+        function onWindowResize() {
+            const container = document.getElementById('canvas-3d-container');
+            if (!container || !renderer || !camera) return;
+            camera.aspect = container.clientWidth / container.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(container.clientWidth, container.clientHeight);
+        }
+
+        /* =========================================================================
+           9. ENJIN SIMULASI LITAR ELEKTRONIK & PENGESAN RALAT PINTAR
+           ========================================================================= */
+        function resetSimulationVisuals() {
+            components.forEach(c => {
+                c.state = 'off';
+                c.speed = 0;
+                if (c.animParts && c.animParts.domeMat) {
+                    c.animParts.domeMat.emissiveIntensity = 0.15;
+                    c.animParts.pointLight.intensity = 0;
+                }
+            });
+            wires.forEach(w => { w.energized = false; });
+            updateAllWires();
+            rebuildElectronParticles();
+        }
+
+        function spawnEffect3D(worldPos, type) {
+            const count = type === 'spark' ? 24 : 18;
+            for (let i = 0; i < count; i++) {
+                const geo = new THREE.SphereGeometry(type === 'spark' ? 0.08 : 0.18, 8, 8);
+                const mat = new THREE.MeshBasicMaterial({
+                    color: type === 'spark' ? (Math.random() > 0.5 ? 0xfacc15 : 0xf97316) : 0x94a3b8,
+                    transparent: true,
+                    opacity: 0.9
+                });
+                const mesh = new THREE.Mesh(geo, mat);
+                mesh.position.copy(worldPos);
+                mesh.position.y += 0.5;
+                scene.add(mesh);
+
+                effectParticles.push({
+                    mesh,
+                    vel: new THREE.Vector3(
+                        (Math.random() - 0.5) * (type === 'spark' ? 5 : 1.5),
+                        Math.random() * (type === 'spark' ? 4 : 2.5) + 1,
+                        (Math.random() - 0.5) * (type === 'spark' ? 5 : 1.5)
+                    ),
+                    life: 1.0,
+                    type
+                });
+            }
+        }
+
+        function evaluateCircuit() {
+            const batteries = components.filter(c => c.type === 'battery3v' || c.type === 'battery9v');
+            if (batteries.length === 0) {
+                return { status: 'error', errorType: 'no_battery', title: 'Tiada Sumber Kuasa!', msg: 'Sila tambah Bateri 3V atau Bateri 9V ke atas papan kerja untuk membekalkan tenaga elektrik.' };
+            }
+            if (wires.length === 0) {
+                return { status: 'error', errorType: 'no_wires', title: 'Tiada Wayar Disambung!', msg: 'Seret dari pin terminal (+) bateri ke pin komponen lain untuk membentuk litar lengkap.' };
+            }
+
+            // Bina graf sambungan nod: key = "compId:pinId"
+            const adj = {};
+            const addEdge = (u, v) => {
+                if (!adj[u]) adj[u] = [];
+                if (!adj[v]) adj[v] = [];
+                adj[u].push(v);
+                adj[v].push(u);
+            };
+
+            wires.forEach(w => {
+                addEdge(`${w.from.comp}:${w.from.pin}`, `${w.to.comp}:${w.to.pin}`);
+            });
+
+            // Sambungan dalaman komponen pasif (Perintang & Suis tertutup)
+            components.forEach(c => {
+                if (c.type === 'resistor') {
+                    addEdge(`${c.id}:a`, `${c.id}:b`);
+                } else if (c.type === 'switch' && c.closed) {
+                    addEdge(`${c.id}:a`, `${c.id}:b`);
+                }
+            });
+
+            // Fungsi carian laluan BFS
+            const findPaths = (startNode, targetNode) => {
+                const results = [];
+                const queue = [[startNode]];
+                while (queue.length > 0) {
+                    const path = queue.shift();
+                    const curr = path[path.length - 1];
+                    if (curr === targetNode) {
+                        results.push(path);
+                        continue;
+                    }
+                    if (path.length > 18) continue;
+                    (adj[curr] || []).forEach(nxt => {
+                        if (!path.includes(nxt)) {
+                            queue.push([...path, nxt]);
+                        }
+                    });
+                }
+                return results;
+            };
+
+            let anyLit = false;
+            let shortCircuitBat = null;
+            let burnedLed = null;
+            let reverseLed = null;
+            const activeComponents = [];
+
+            for (const bat of batteries) {
+                const posNode = `${bat.id}:pos`;
+                const negNode = `${bat.id}:neg`;
+                const voltage = bat.type === 'battery9v' ? 9 : 3;
+
+                // 1. Semak Litar Pintas (Laluan terus dari + ke - tanpa melalui beban LED/Buzzer/Motor)
+                const directPaths = findPaths(posNode, negNode);
+                if (directPaths.length > 0) {
+                    shortCircuitBat = bat;
+                    break;
+                }
+
+                // 2. Semak setiap beban (LED, Buzzer, Motor)
+                const loads = components.filter(c => c.type.startsWith('led_') || c.type === 'buzzer' || c.type === 'motor');
+                for (const load of loads) {
+                    const pPos = findPaths(posNode, `${load.id}:pos`);
+                    const pNeg = findPaths(`${load.id}:neg`, negNode);
+
+                    if (pPos.length > 0 && pNeg.length > 0) {
+                        // Laluan kekutuban betul!
+                        const fullPath = [...pPos[0], ...pNeg[0]];
+                        const hasResistor = fullPath.some(node => {
+                            const cid = node.split(':')[0];
+                            const cObj = components.find(x => x.id === cid);
+                            return cObj && cObj.type === 'resistor';
+                        });
+
+                        if (load.type.startsWith('led_') && voltage === 9 && !hasResistor) {
+                            burnedLed = load;
+                            break;
+                        }
+
+                        load.state = 'on';
+                        load.speed = hasResistor ? 8 : 18;
+                        activeComponents.push(load);
+                        anyLit = true;
+
+                        // Tandakan wayar sepanjang laluan sebagai bertenaga
+                        wires.forEach(w => {
+                            const u = `${w.from.comp}:${w.from.pin}`;
+                            const v = `${w.to.comp}:${w.to.pin}`;
+                            if (fullPath.includes(u) && fullPath.includes(v)) {
+                                w.energized = true;
+                            }
+                        });
+                    } else if (load.type.startsWith('led_')) {
+                        // Semak jika LED dipasang terbalik (+ bateri ke - LED)
+                        const revPos = findPaths(posNode, `${load.id}:neg`);
+                        const revNeg = findPaths(`${load.id}:pos`, negNode);
+                        if (revPos.length > 0 && revNeg.length > 0) {
+                            reverseLed = load;
+                        }
+                    }
+                }
+                if (shortCircuitBat || burnedLed) break;
+            }
+
+            if (shortCircuitBat) {
+                return {
+                    status: 'error',
+                    errorType: 'short',
+                    targetComp: shortCircuitBat,
+                    title: '⚠️ Litar Pintas (Short Circuit) Dikesan!',
+                    msg: 'Wayar menyambungkan terus kutub Positif (+) dan Negatif (-) bateri tanpa melalui sebarang beban! Ini boleh menyebabkan bateri panas dan terbakar.'
+                };
+            }
+
+            if (burnedLed) {
+                return {
+                    status: 'error',
+                    errorType: 'burned',
+                    targetComp: burnedLed,
+                    title: '💥 LED Terbakar (Voltan Berlebihan 9V)!',
+                    msg: 'Bateri 9V terlalu kuat untuk LED! Anda wajib menyambungkan Perintang (Resistor 220Ω) secara bersiri untuk mengehadkan arus elektrik.'
+                };
+            }
+
+            if (reverseLed && !anyLit) {
+                return {
+                    status: 'error',
+                    errorType: 'reverse',
+                    targetComp: reverseLed,
+                    title: '🔄 Kekutuban LED Terbalik!',
+                    msg: 'LED ialah komponen berkutub. Sambungkan wayar dari kutub Positif (+) bateri ke pin Positif (+) LED, dan Negatif (-) ke Negatif (-).'
+                };
+            }
+
+            if (!anyLit) {
+                const openSw = components.find(c => c.type === 'switch' && !c.closed);
+                if (openSw) {
+                    return {
+                        status: 'error',
+                        errorType: 'open_switch',
+                        title: '🔘 Suis Masih Terbuka (OFF)',
+                        msg: 'Litar anda terputus pada Suis Tekan. Klik pada butang Suis 3D untuk menekannya (ON) supaya arus elektrik dapat mengalir!'
+                    };
+                }
+                return {
+                    status: 'error',
+                    errorType: 'incomplete',
+                    title: '🔌 Litar Belum Lengkap',
+                    msg: 'Arus elektrik belum dapat mengalir dalam satu gelung tertutup dari (+) bateri melalui komponen dan kembali ke (-) bateri.'
+                };
+            }
+
+            return { status: 'ok', activeComponents };
+        }
+
+        function testCircuit() {
+            resetSimulationVisuals();
+            clearGuideMarkers();
+
+            const sim = evaluateCircuit();
+            const statusText = document.getElementById('status-text');
+            const statusDot = document.getElementById('status-dot');
+
+            if (sim.status === 'error') {
+                AudioEngine.playError();
+                statusText.textContent = 'Ralat Litar Dikesan';
+                statusDot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping';
+
+                if (sim.targetComp && sim.targetComp.group) {
+                    const pos = new THREE.Vector3();
+                    sim.targetComp.group.getWorldPosition(pos);
+                    spawnEffect3D(pos, sim.errorType === 'short' ? 'spark' : 'smoke');
+                }
+
+                showDiagnostic(false, sim.title, sim.msg, false);
+                return;
+            }
+
+            // Hidupkan visual komponen aktif
+            sim.activeComponents.forEach(c => {
+                if (c.type.startsWith('led_') && c.animParts.domeMat) {
+                    c.animParts.domeMat.emissiveIntensity = 1.6;
+                    c.animParts.pointLight.intensity = 2.5;
+                } else if (c.type === 'buzzer') {
+                    AudioEngine.playBuzzer(0.85);
+                } else if (c.type === 'motor') {
+                    AudioEngine.playMotor(c.speed > 12);
+                }
+            });
+
+            updateAllWires();
+            rebuildElectronParticles();
+
+            if (gameMode === 'challenge') {
+                const lvl = CHALLENGES[currentLevelIdx];
+                const check = lvl.validate(sim);
+                if (check.ok) {
+                    AudioEngine.playSuccess();
+                    statusText.textContent = 'Misi Berjaya!';
+                    statusDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400';
+                    showDiagnostic(true, '🎉 Cabaran Berjaya!', check.msg, currentLevelIdx < CHALLENGES.length - 1);
+                } else {
+                    AudioEngine.playError();
+                    statusText.textContent = 'Belum Menepati Syarat Misi';
+                    statusDot.className = 'w-2.5 h-2.5 rounded-full bg-amber-400';
+                    showDiagnostic(false, '🧐 Hampir Berjaya!', check.msg, false);
+                }
+            } else {
+                AudioEngine.playSuccess();
+                statusText.textContent = 'Litar Berfungsi!';
+                statusDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400';
+                showDiagnostic(true, '⚡ Litar Kreatif Berjaya!', 'Aliran elektron mengalir lancar dan semua komponen anda berfungsi dengan selamat!', false);
+            }
+        }
+
+        function showDiagnostic(isSuccess, title, message, showNextBtn) {
+            const modal = document.getElementById('diagnostic-modal');
+            const icon = document.getElementById('diag-icon');
+            const titleEl = document.getElementById('diag-title');
+            const msgEl = document.getElementById('diag-message');
+            const btnFix = document.getElementById('diag-btn-fix');
+            const btnNext = document.getElementById('diag-btn-next-level');
+
+            modal.classList.remove('hidden', 'border-rose-500', 'border-emerald-500');
+            if (isSuccess) {
+                modal.classList.add('border-emerald-500');
+                icon.textContent = '✅';
+                icon.className = 'w-11 h-11 rounded-xl flex items-center justify-center text-2xl shrink-0 bg-emerald-500/20 border border-emerald-500/40';
+                titleEl.className = 'text-base font-extrabold text-emerald-400';
+                btnFix.classList.add('hidden');
+            } else {
+                modal.classList.add('border-rose-500');
+                icon.textContent = '⚠️';
+                icon.className = 'w-11 h-11 rounded-xl flex items-center justify-center text-2xl shrink-0 bg-rose-500/20 border border-rose-500/40';
+                titleEl.className = 'text-base font-extrabold text-rose-400';
+                btnFix.classList.remove('hidden');
+            }
+
+            titleEl.textContent = title;
+            msgEl.textContent = message;
+            if (showNextBtn) btnNext.classList.remove('hidden');
+            else btnNext.classList.add('hidden');
+        }
+
+        function closeDiagnostic() {
+            document.getElementById('diagnostic-modal').classList.add('hidden');
+        }
+
+        /* =========================================================================
+           10. PANDUAN LANGKAH DEMI LANGKAH 3D (BILA SALAH BUAT)
+           ========================================================================= */
+        function buildDynamicSteps() {
+            if (gameMode === 'challenge') {
+                const lvl = CHALLENGES[currentLevelIdx];
+                // Pastikan komponen permulaan wujud jika pengguna terpadam
+                const hasAllStarter = lvl.starter.every(s => components.some(c => c.id === s.id));
+                if (!hasAllStarter) {
+                    loadStarterTemplate();
+                }
+                return lvl.solutionSteps;
+            }
+
+            // Mod Bebas: Jana langkah automatik berdasarkan komponen yang ada di atas papan
+            const bat = components.find(c => c.type === 'battery3v' || c.type === 'battery9v');
+            const res = components.find(c => c.type === 'resistor');
+            const sw = components.find(c => c.type === 'switch');
+            const load = components.find(c => c.type.startsWith('led_') || c.type === 'buzzer' || c.type === 'motor');
+
+            if (!bat || !load) {
+                return [
+                    { text: "Langkah 1: Pastikan terdapat sekurang-kurangnya satu Bateri dan satu komponen beban (LED, Buzzer atau Motor) di atas papan.", from: null, to: null }
+                ];
+            }
+
+            const steps = [];
+            let prev = { comp: bat.id, pin: 'pos' };
+            let stepNum = 1;
+
+            if (sw) {
+                steps.push({
+                    text: `Langkah ${stepNum++}: Sambungkan (+) ${COMPONENT_NAMES[bat.type]} ke Suis Tekan.`,
+                    from: prev,
+                    to: { comp: sw.id, pin: 'a' }
+                });
+                prev = { comp: sw.id, pin: 'b' };
+            }
+
+            if (res || (bat.type === 'battery9v' && load.type.startsWith('led_'))) {
+                if (res) {
+                    steps.push({
+                        text: `Langkah ${stepNum++}: Sambungkan laluan arus masuk ke Perintang 220Ω untuk melindungi litar.`,
+                        from: prev,
+                        to: { comp: res.id, pin: 'a' }
+                    });
+                    prev = { comp: res.id, pin: 'b' };
+                }
+            }
+
+            steps.push({
+                text: `Langkah ${stepNum++}: Sambungkan arus positif ke pin (+) ${COMPONENT_NAMES[load.type]}.`,
+                from: prev,
+                to: { comp: load.id, pin: 'pos' }
+            });
+
+            steps.push({
+                text: `Langkah ${stepNum++}: Lengkapkan gelung dengan menyambung pin (-) ${COMPONENT_NAMES[load.type]} ke (-) ${COMPONENT_NAMES[bat.type]}.`,
+                from: { comp: load.id, pin: 'neg' },
+                to: { comp: bat.id, pin: 'neg' }
+            });
+
+            return steps;
+        }
+
+        function startStepByStepGuide() {
+            closeDiagnostic();
+            activeGuideSteps = buildDynamicSteps();
+            currentGuideStepIdx = 0;
+            document.getElementById('step-guide-card').classList.remove('hidden');
+            renderCurrentGuideStep();
+            AudioEngine.playClick();
+        }
+
+        function closeStepGuide() {
+            document.getElementById('step-guide-card').classList.add('hidden');
+            clearGuideMarkers();
+        }
+
+        function clearGuideMarkers() {
+            guideMarkers3D.forEach(m => scene.remove(m));
+            guideMarkers3D = [];
+        }
+
+        function renderCurrentGuideStep() {
+            clearGuideMarkers();
+            if (!activeGuideSteps || activeGuideSteps.length === 0) return;
+
+            const step = activeGuideSteps[currentGuideStepIdx];
+            document.getElementById('step-counter-text').textContent = `Langkah ${currentGuideStepIdx + 1} daripada ${activeGuideSteps.length}`;
+            document.getElementById('step-instruction-text').textContent = step.text;
+            document.getElementById('btn-prev-step').disabled = currentGuideStepIdx === 0;
+
+            if (step.from && step.to) {
+                const p1 = getPinWorldPos(step.from.comp, step.from.pin);
+                const p2 = getPinWorldPos(step.to.comp, step.to.pin);
+
+                [p1, p2].forEach(pos => {
+                    const ringGeo = new THREE.RingGeometry(0.28, 0.44, 24);
+                    ringGeo.rotateX(-Math.PI / 2);
+                    const ringMat = new THREE.MeshBasicMaterial({ color: 0xfacc15, side: THREE.DoubleSide });
+                    const ring = new THREE.Mesh(ringGeo, ringMat);
+                    ring.position.copy(pos);
+                    ring.position.y += 0.12;
+                    scene.add(ring);
+                    guideMarkers3D.push(ring);
+                });
+
+                // Wayar panduan putus-putus / lutsinar
+                const curve = createWireCurve(p1, p2);
+                const geo = new THREE.TubeGeometry(curve, 24, 0.045, 8, false);
+                const mat = new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.55 });
+                const ghostWire = new THREE.Mesh(geo, mat);
+                scene.add(ghostWire);
+                guideMarkers3D.push(ghostWire);
+            }
+        }
+
+        function prevGuideStep() {
+            if (currentGuideStepIdx > 0) {
+                currentGuideStepIdx--;
+                renderCurrentGuideStep();
+                AudioEngine.playClick();
+            }
+        }
+
+        function nextGuideStep() {
+            if (currentGuideStepIdx < activeGuideSteps.length - 1) {
+                currentGuideStepIdx++;
+                renderCurrentGuideStep();
+                AudioEngine.playClick();
+            } else {
+                closeStepGuide();
+                testCircuit();
+            }
+        }
+
+        function autoFixCurrentStep() {
+            const step = activeGuideSteps[currentGuideStepIdx];
+            if (step && step.from && step.to) {
+                addWire(step.from, step.to);
+            }
+            nextGuideStep();
+        }
+
+        /* =========================================================================
+           11. KAWALAN MOD PERMAINAN & PERINGKAT CABARAN
+           ========================================================================= */
+        function switchMode(mode) {
+            gameMode = mode;
+            const btnChal = document.getElementById('btn-mode-challenge');
+            const btnSand = document.getElementById('btn-mode-sandbox');
+            const panelChal = document.getElementById('challenge-panel');
+            const panelSand = document.getElementById('sandbox-panel');
+
+            if (mode === 'challenge') {
+                btnChal.className = 'px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-indigo-600 text-white shadow';
+                btnSand.className = 'px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-all text-slate-300 hover:text-white';
+                panelChal.classList.remove('hidden');
+                panelSand.classList.add('hidden');
+                loadStarterTemplate();
+            } else {
+                btnSand.className = 'px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-all bg-emerald-600 text-white shadow';
+                btnChal.className = 'px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-bold transition-all text-slate-300 hover:text-white';
+                panelSand.classList.remove('hidden');
+                panelChal.classList.add('hidden');
+                closeDiagnostic();
+                closeStepGuide();
+            }
+            AudioEngine.playClick();
+        }
+
+        function loadStarterTemplate() {
+            clearBoard();
+            const lvl = CHALLENGES[currentLevelIdx];
+            document.getElementById('level-indicator').textContent = `${currentLevelIdx + 1} / ${CHALLENGES.length}`;
+            document.getElementById('mission-title').textContent = lvl.title;
+            document.getElementById('mission-desc').textContent = lvl.desc;
+            document.getElementById('mission-hint').textContent = `💡 ${lvl.hint}`;
+
+            lvl.starter.forEach(item => {
+                const compData = {
+                    id: item.id,
+                    type: item.type,
+                    x: item.x,
+                    z: item.z,
+                    rot: item.rot || 0,
+                    standing: false,
+                    closed: item.closed !== undefined ? item.closed : true,
+                    state: 'off',
+                    speed: 0
+                };
+                components.push(compData);
+                buildComponent3D(compData);
+            });
+            nextCompId = lvl.starter.length + 1;
+        }
+
+        function prevLevel() {
+            currentLevelIdx = (currentLevelIdx - 1 + CHALLENGES.length) % CHALLENGES.length;
+            loadStarterTemplate();
+            AudioEngine.playClick();
+        }
+
+        function nextLevel() {
+            currentLevelIdx = (currentLevelIdx + 1) % CHALLENGES.length;
+            loadStarterTemplate();
+            AudioEngine.playClick();
+        }
+
+        /* =========================================================================
+           12. GELUNG ANIMASI UTAMA (60 FPS)
+           ========================================================================= */
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+            const dt = clock.getDelta();
+            const elapsed = clock.getElapsedTime();
+
+            // Putar kipas motor & getarkan buzzer yang aktif
+            components.forEach(c => {
+                if (c.state === 'on') {
+                    if (c.type === 'motor' && c.animParts && c.animParts.fanHub) {
+                        c.animParts.fanHub.rotation.y += dt * (c.speed || 15);
+                    } else if (c.type === 'buzzer' && c.animParts && c.animParts.buzzerBody) {
+                        c.animParts.buzzerBody.position.x = Math.sin(elapsed * 75) * 0.035;
+                    }
+                }
+            });
+
+            // Gerakkan zarah elektron sepanjang wayar bertenaga
+            electronParticles.forEach(p => {
+                p.t = (p.t + dt * p.speed) % 1;
+                const pos = p.curve.getPointAt(p.t);
+                p.mesh.position.copy(pos);
+            });
+
+            // Gerakkan zarah kesan khas (percikan api / asap)
+            for (let i = effectParticles.length - 1; i >= 0; i--) {
+                const ep = effectParticles[i];
+                ep.life -= dt * 1.1;
+                if (ep.life <= 0) {
+                    scene.remove(ep.mesh);
+                    ep.mesh.geometry.dispose();
+                    ep.mesh.material.dispose();
+                    effectParticles.splice(i, 1);
+                } else {
+                    ep.mesh.position.addScaledVector(ep.vel, dt);
+                    if (ep.type === 'spark') ep.vel.y -= 9.8 * dt;
+                    ep.mesh.material.opacity = ep.life;
+                }
+            }
+
+            // Denyutan penanda panduan 3D
+            guideMarkers3D.forEach((m, idx) => {
+                if (m.geometry && m.geometry.type === 'RingGeometry') {
+                    const s = 1 + Math.sin(elapsed * 6 + idx) * 0.18;
+                    m.scale.set(s, s, 1);
+                }
+            });
+
+            if (renderer && scene && camera) {
+                renderer.render(scene, camera);
+            }
+        }
+
+        window.onload = function () {
+            init3D();
+            loadStarterTemplate();
+            animate();
+        };
+    </script>
+</body>
+</html>
